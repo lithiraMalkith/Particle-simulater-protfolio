@@ -53,8 +53,6 @@ html:has(#portfolio-preview.is-guided) { overscroll-behavior-y: none; }
   position: relative;
   display: grid; justify-items: center; gap: 12px; align-self: end;
   margin-bottom: max(env(safe-area-inset-bottom), clamp(32px, 11dvh, 112px)); max-width: 94%; z-index: 1; pointer-events: none; text-align: center;
-  transform: translateY(calc(-48px * var(--copy-progress, 0)));
-  opacity: var(--intro-opacity, 1);
   text-shadow: 0 2px 12px var(--stage-bg), 0 0 24px var(--stage-bg), 0 0 42px var(--stage-bg);
 }
 #portfolio-preview .pf-copy::before {

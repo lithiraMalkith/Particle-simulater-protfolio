@@ -132,6 +132,45 @@ test.describe('phone gestures', () => {
     return (type, ...touchPoints) => session.send('Input.dispatchTouchEvent', { type, touchPoints });
   }
 
+  test('portrait swipe reuses one pose and restores live rotation on return', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.captures = 0;
+      const proto = WebGL2RenderingContext.prototype;
+      const begin = proto.beginTransformFeedback;
+      proto.beginTransformFeedback = function (mode) {
+        window.captures++;
+        return begin.call(this, mode);
+      };
+    });
+    await page.goto('/');
+    await page.waitForFunction(() => performance.getEntriesByName('particles-ready').length > 0);
+    const canvas = page.locator('.pf-particle-canvas');
+    test.skip(await canvas.isHidden(), 'WebGL unavailable');
+    const poseState = () => canvas.evaluate(el => {
+      const gl = el.getContext('webgl2');
+      const program = gl.getParameter(gl.CURRENT_PROGRAM);
+      const cached = gl.getUniform(program, gl.getUniformLocation(program, 'useCapturedPose'));
+      return { cached, captures: window.captures, error: gl.getError() };
+    });
+    const send = await touchInput(page);
+    async function swipe(dy) {
+      await send('touchStart', { x: 180, y: 420 });
+      await send('touchMove', { x: 180, y: 420 + dy });
+      await send('touchEnd');
+    }
+    await swipe(-70);
+    await expect.poll(poseState, { intervals: [50] }).toEqual({ cached: true, captures: 1, error: 0 });
+    await expect(page.locator('.pf-tech article[aria-hidden=false] p')).toHaveCSS('opacity', '1');
+    expect(await poseState()).toEqual({ cached: false, captures: 1, error: 0 });
+    await page.waitForTimeout(500);
+    await swipe(70);
+    await expect(page.locator('.pf-field')).toHaveClass(/is-portrait/);
+    expect(await poseState()).toEqual({ cached: false, captures: 1, error: 0 });
+    await page.waitForTimeout(300);
+    await swipe(-70);
+    await expect.poll(poseState, { intervals: [50] }).toEqual({ cached: true, captures: 2, error: 0 });
+  });
+
   test('a horizontal drag stays on the portrait and a vertical swipe advances once', async ({ page }, info) => {
     await page.goto('/');
     const main = page.locator('main');

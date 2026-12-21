@@ -38,8 +38,12 @@ export function createCanvasRenderer(ctx: CanvasRenderingContext2D, scene: Scene
     return posed;
   }
 
-  // Transform and paint in a single pass so fallback frames reuse the same storage.
-  return ({ index, scatter }: Morph) => {
+  // Allocate only if this fallback actually handles a portrait swipe.
+  let snapshot: Float32Array | undefined;
+  let captured = false;
+  return ({ index, scatter, cachePortrait = false }: Morph) => {
+    if (cachePortrait) snapshot ??= new Float32Array(count * 3);
+    else captured = false;
     const phase = portraitFrame.phase;
     const portraitWeight = index === 0 ? 1 - smooth(scatter) : 0;
     const logoWeight = 1 - portraitWeight;
@@ -55,7 +59,18 @@ export function createCanvasRenderer(ctx: CanvasRenderingContext2D, scene: Scene
       const k = number * 3;
       let x, y, light;
       if (index === 0) {
-        ({ x, y, light } = posePortrait(number, seed, grain));
+        if (captured && snapshot) {
+          x = snapshot[k];
+          y = snapshot[k + 1];
+          light = snapshot[k + 2];
+        } else {
+          ({ x, y, light } = posePortrait(number, seed, grain));
+          if (cachePortrait && snapshot) {
+            snapshot[k] = x;
+            snapshot[k + 1] = y;
+            snapshot[k + 2] = light;
+          }
+        }
       } else {
         const slot = (index - 1) * 3;
         x = logoSlots[slot] + points[k] * logoSlots[slot + 2];
@@ -102,5 +117,6 @@ export function createCanvasRenderer(ctx: CanvasRenderingContext2D, scene: Scene
       ctx.arc(x, y, dot, 0, Math.PI * 2);
       ctx.fill();
     }
+    captured = cachePortrait;
   };
 }

@@ -106,7 +106,8 @@ function morphAt(progress: number) {
   // Switch targets only at full dispersion, so two logos never share the screen.
   if (progress < .1) {
     const hold = swipeFrom === 0 ? 0 : portraitEnd;
-    return { index: 0, scatter: clamp((progress - hold) / (.1 - hold)) };
+    const scatter = clamp((progress - hold) / (.1 - hold));
+    return { index: 0, scatter, cachePortrait: swipeFrom === 0 && scatter > 0 };
   }
   const index = Math.max(1, Math.min(techSummaries.length, Math.round(progress * logoSteps)));
   const center = index / logoSteps;
@@ -307,15 +308,20 @@ function positionTechnology(progress: number) {
 function positionArtwork(progress: number) {
   positionTechnology(progress);
   const easeBetween = (start: number, end: number) => smooth(clamp((progress - start) / (end - start)));
-  copy.style.setProperty('--copy-progress', String(.8 * easeBetween(.01, .12)));
-  copy.style.setProperty('--intro-opacity', String(1 - easeBetween(.1, .155)));
+  copy.style.transform = `translate3d(0, ${-38.4 * easeBetween(.01, .12)}px, 0)`;
+  copy.style.opacity = String(1 - easeBetween(.1, .155));
 }
 
 function renderAt(progress: number) {
+  const wasInLights = scrollProgress >= lights[0].start;
   scrollProgress = guided ? clamp(progress) : 0;
   playhead = clamp(scrollProgress / introSpan);
-  for (const light of lights) {
-    revealLight(light.layer, clamp((scrollProgress - light.start) / (light.end - light.start)));
+  // Reset the panels once on return. The portrait and logo frames only need
+  // the particle canvas and their own text.
+  if (wasInLights || scrollProgress >= lights[0].start || scrollProgress === 0) {
+    for (const light of lights) {
+      revealLight(light.layer, clamp((scrollProgress - light.start) / (light.end - light.start)));
+    }
   }
   // Finish the opening particle reveal gradually if the first scroll comes early.
   portraitFrame.reveal = reduce.matches ? 1 : Math.max(portraitFrame.reveal, smooth(clamp(playhead / .18)));

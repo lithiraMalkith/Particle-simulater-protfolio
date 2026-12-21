@@ -17,6 +17,8 @@
   uniform vec2 portraitLight;
   uniform vec3 portraitMotion;
   uniform float reveal;
+  uniform bool useCapturedPose;
+  out vec3 sourcePose;
   out float glow;
   out float cyan;
   out float opacity;
@@ -64,6 +66,7 @@
   }
 
   vec3 pose(int index) {
+    if (useCapturedPose) return portrait;
     if (index == 0) return litPortrait();
     vec3 slot = logoSlots[index - 1];
     vec3 samplePoint = index == 1 ? react : (index == 2 ? tailwind : wireframe);
@@ -72,6 +75,7 @@
 
   void main() {
     vec3 point = pose(stage);
+    sourcePose = point;
     float seed = portraitStyle.x;
     float grain = portraitStyle.y;
     float flight = smoothstep(.24 * seed, 1.0, scatterAmount);
