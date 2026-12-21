@@ -69,6 +69,7 @@ let scrollProgress = 0;
 let playhead = 0;
 let particleOpacity = 1;
 let stageIndex = 0;
+let swipeFrom: number | null = null;
 let transition: gsap.core.Animation | null = null;
 let wheelObserver: ReturnType<typeof ScrollTrigger.observe> | null = null;
 let pointRenderer: ReturnType<typeof createPointRenderer> | undefined;
@@ -103,13 +104,20 @@ function updatePortraitFrame(phase: number, elapsed: number) {
 
 function morphAt(progress: number) {
   // Switch targets only at full dispersion, so two logos never share the screen.
-  if (progress < .1) return { index: 0, scatter: clamp((progress - portraitEnd) / (.1 - portraitEnd)) };
+  if (progress < .1) {
+    const hold = swipeFrom === 0 ? 0 : portraitEnd;
+    return { index: 0, scatter: clamp((progress - hold) / (.1 - hold)) };
+  }
   const index = Math.max(1, Math.min(techSummaries.length, Math.round(progress * logoSteps)));
   const center = index / logoSteps;
   const start = index === 1 ? .1 : center - .125;
   const end = index === 3 ? .89 : center + .125;
-  const approach = (center - .04 - progress) / (center - .04 - start);
-  const departure = (progress - center - .045) / (end - center - .045);
+  // Remove the hold on the shape the finger is leaving, in either direction.
+  // Keep the settling time on the destination and the desktop timing intact.
+  const left = swipeFrom === index ? center : center - .04;
+  const right = swipeFrom === index ? center : center + .045;
+  const approach = (left - progress) / (left - start);
+  const departure = (progress - right) / (end - right);
   return { index, scatter: clamp(Math.max(approach, departure)) };
 }
 
@@ -327,14 +335,17 @@ function setStage(index: number) {
 }
 
 // One gesture drives a complete GSAP transition. Only explicit navigation can interrupt it.
-function goTo(index: number, focusTarget?: HTMLElement | null) {
+function goTo(index: number, options: { focusTarget?: HTMLElement; fromSwipe?: boolean } = {}) {
   if (!guided || !Number.isInteger(index) || index < 0 || index >= stops.length) return;
   const distance = Math.abs(stageIndex - index);
   if (transition) transition.progress(1);
+  swipe = null;
+  swipeFrom = options.fromSwipe && stageIndex < logoSteps ? stageIndex : null;
   setStage(index);
   const finish = () => {
     transition = null;
-    if (focusTarget) focusTarget.focus({ preventScroll: true });
+    swipeFrom = null;
+    options.focusTarget?.focus({ preventScroll: true });
   };
   if (!distance) {
     renderAt(stops[index]);
@@ -343,7 +354,8 @@ function goTo(index: number, focusTarget?: HTMLElement | null) {
     const cursor = { progress: scrollProgress };
     transition = gsap.to(cursor, {
       progress: stops[index], duration: index === 6 ? 1.7 : index >= 4 ? 2.96 : 2.36,
-      ease: 'sine.inOut', onUpdate: () => renderAt(cursor.progress), onComplete: finish,
+      ease: swipeFrom === null ? 'sine.inOut' : 'none',
+      onUpdate: () => renderAt(cursor.progress), onComplete: finish,
     });
   } else {
     // A direct link skips intervening logos and crossfades at the requested stop.
@@ -385,7 +397,7 @@ function observeWheel() {
   });
 }
 
-let swipe: { x: number; y: number; up: boolean; down: boolean } | null;
+let swipe: { x: number; y: number; up: boolean; down: boolean } | null = null;
 root.addEventListener('touchstart', event => {
   swipe = null;
   if (!guided || transition || event.touches.length !== 1 ||
@@ -396,14 +408,28 @@ root.addEventListener('touchstart', event => {
     up: canScrollInside(event.target, -1), down: canScrollInside(event.target, 1),
   };
 }, { passive: true });
-root.addEventListener('touchend', event => {
+function trySwipe(touch: Touch) {
   if (!swipe) return;
-  const start = swipe;
+  const dx = Math.abs(touch.clientX - swipe.x);
+  const dy = swipe.y - touch.clientY;
+  if (dx >= 18 && dx > Math.abs(dy)) {
+    swipe = null;
+    return;
+  }
+  if (Math.abs(dy) < 20 || Math.abs(dy) < 1.3 * dx) return;
+  // Consume the entire gesture, including when a native panel reaches its edge.
+  const scrollingPanel = dy > 0 ? swipe.down : swipe.up;
   swipe = null;
-  const touch = event.changedTouches[0];
-  const dy = start.y - touch.clientY;
-  if (Math.abs(dy) < 45 || Math.abs(dy) <= Math.abs(start.x - touch.clientX)) return;
-  if (!(dy > 0 ? start.down : start.up)) step(Math.sign(dy));
+  if (!scrollingPanel && !transition) goTo(stageIndex + Math.sign(dy), { fromSwipe: true });
+}
+root.addEventListener('touchmove', event => {
+  if (event.touches.length === 1) trySwipe(event.touches[0]);
+  else swipe = null;
+}, { passive: true });
+root.addEventListener('touchend', event => {
+  // Some short flicks cross the threshold only in the final event.
+  if (!event.touches.length) trySwipe(event.changedTouches[0]);
+  swipe = null;
 }, { passive: true });
 root.addEventListener('touchcancel', () => { swipe = null; });
 
@@ -429,7 +455,7 @@ root.querySelectorAll<HTMLAnchorElement>('a[href^="#pf-"]').forEach(link => {
     event.preventDefault();
     if (guided) {
       const index = target === hero ? 0 : target === work ? 4 : target === lab ? 5 : 6;
-      goTo(index, index === 4 || index === 5 ? target : null);
+      goTo(index, { focusTarget: target === work || target === lab ? target : undefined });
     } else if (target === hero) window.scrollTo({ top: 0, behavior: 'instant' });
     else target.scrollIntoView({ block: 'start' });
   });
@@ -477,6 +503,7 @@ field.addEventListener('pointermove', event => {
   if (!gesture.dragging) {
     if (Math.abs(dx) < 7 || Math.abs(dx) < Math.abs(dy)) return;
     gesture.dragging = true;
+    if (event.pointerType === 'touch') swipe = null;
     field.setPointerCapture(event.pointerId);
     field.classList.add('is-dragging');
   }
@@ -528,6 +555,8 @@ const layoutObserver = new ResizeObserver(() => { layoutLogos(); refresh(); });
 chapters.forEach(({ article }) => layoutObserver.observe(article));
 function applyMotionPreference() {
   clearShine();
+  swipe = null;
+  swipeFrom = null;
   stopIdleMotion();
   transition?.kill();
   transition = null;

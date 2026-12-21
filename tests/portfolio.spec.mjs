@@ -127,6 +127,11 @@ test('the worker prepares geometry and footer artwork loads on demand', async ({
 test.describe('phone gestures', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
 
+  async function touchInput(page) {
+    const session = await page.context().newCDPSession(page);
+    return (type, ...touchPoints) => session.send('Input.dispatchTouchEvent', { type, touchPoints });
+  }
+
   test('a horizontal drag stays on the portrait and a vertical swipe advances once', async ({ page }, info) => {
     await page.goto('/');
     const main = page.locator('main');
@@ -134,14 +139,13 @@ test.describe('phone gestures', () => {
     const activeCanvas = page.locator('.pf-field canvas:visible');
     await expect(activeCanvas).toHaveCount(1);
     expect(await activeCanvas.evaluate(canvas => canvas.width)).toBe(780);
-    const session = await page.context().newCDPSession(page);
+    const send = await touchInput(page);
     async function swipe(x, y, dx, dy) {
-      const send = (type, touchPoints) => session.send('Input.dispatchTouchEvent', { type, touchPoints });
-      await send('touchStart', [{ x, y }]);
+      await send('touchStart', { x, y });
       for (let i = 1; i <= 5; i++) {
-        await send('touchMove', [{ x: x + dx * i / 5, y: y + dy * i / 5 }]);
+        await send('touchMove', { x: x + dx * i / 5, y: y + dy * i / 5 });
       }
-      await send('touchEnd', []);
+      await send('touchEnd');
     }
     await swipe(120, 410, 140, 8);
     await expect(main).toHaveAttribute('data-stage', 'Portrait');
@@ -152,6 +156,55 @@ test.describe('phone gestures', () => {
     await expect(page.locator('.pf-tech article[aria-hidden=false] p')).toHaveCSS('opacity', '1');
     await expect(main).toHaveAttribute('data-stage', 'React');
     await page.screenshot({ path: info.outputPath('logo.png') });
+  });
+
+  test('a held swipe starts before release, advances once and reverses on the next swipe', async ({ page }) => {
+    await page.goto('/');
+    await page.waitForFunction(() => performance.getEntriesByName('particles-ready').length > 0);
+    const send = await touchInput(page);
+    const main = page.locator('main');
+    await send('touchStart', { x: 180, y: 530 });
+    await send('touchMove', { x: 180, y: 515 });
+    await expect(main).toHaveAttribute('data-stage', 'Portrait');
+    await send('touchMove', { x: 180, y: 506 });
+    await expect(main).toHaveAttribute('data-stage', 'React', { timeout: 500 });
+    await expect(page.locator('.pf-field')).not.toHaveClass(/is-portrait/, { timeout: 350 });
+    // Hold beyond the complete 2.36 s animation, then continue the same gesture.
+    await page.waitForTimeout(2450);
+    await send('touchMove', { x: 180, y: 230 });
+    await send('touchEnd');
+    await expect(main).toHaveAttribute('data-stage', 'React');
+    await send('touchStart', { x: 175, y: 330 });
+    await send('touchMove', { x: 175, y: 360 });
+    await expect(main).toHaveAttribute('data-stage', 'Portrait', { timeout: 500 });
+    await send('touchEnd');
+    await expect(page.locator('.pf-field')).toHaveClass(/is-portrait/);
+  });
+
+  test('turning a drag, pinching and scrolling within a panel leave the stage alone', async ({ page }) => {
+    await page.goto('/');
+    const main = page.locator('main');
+    await expect(main).toHaveAttribute('data-stage', 'Portrait');
+    const send = await touchInput(page);
+    await send('touchStart', { x: 140, y: 420 });
+    await send('touchMove', { x: 180, y: 420 });
+    await send('touchMove', { x: 185, y: 300 });
+    await send('touchEnd');
+    await expect(main).toHaveAttribute('data-stage', 'Portrait');
+    await send('touchStart', { x: 135, y: 400, id: 1 }, { x: 235, y: 400, id: 2 });
+    await send('touchMove', { x: 110, y: 340, id: 1 }, { x: 260, y: 340, id: 2 });
+    await send('touchEnd');
+    await expect(main).toHaveAttribute('data-stage', 'Portrait');
+    await page.locator('.pf-nav a[href="#pf-work"]').click();
+    const work = page.locator('.pf-work');
+    await expect(work).toBeFocused();
+    await page.locator('.pf-work .pf-content').evaluate(el => { el.style.minHeight = '1400px'; });
+    await send('touchStart', { x: 180, y: 520 });
+    await send('touchMove', { x: 180, y: 420 });
+    await send('touchMove', { x: 180, y: 320 });
+    await send('touchEnd');
+    await expect.poll(() => work.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+    await expect(main).toHaveAttribute('data-stage', 'Selected work');
   });
 });
 

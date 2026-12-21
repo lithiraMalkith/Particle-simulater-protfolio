@@ -56,7 +56,8 @@ The automated checks use desktop Chrome with a phone viewport. They cover the la
 
 - [x] Use one stage controller for Portrait → React → Tailwind CSS → Three.js → Work → AI Lab → About. Connect [GSAP ScrollTrigger.observe](https://gsap.com/docs/v3/Plugins/ScrollTrigger/static.observe()/), touch, keyboard, and navigation links to it.
 - [x] Preserve the prototype’s timing. Forward logo transitions take 2.36 seconds, Work and AI Lab take 2.96 seconds, About takes 1.7 seconds, and direct jumps take 1.2 seconds.
-- [ ] Test trackpad inertia, one swipe per stage, reverse navigation, direct jumps during an animation, and scrolling within short content areas. Keep form fields and horizontal portrait dragging independent.
+- [x] Test early swipe activation, one stage per gesture, reverse navigation, direct jumps during an animation, and native scrolling inside a panel in Chrome.
+- [ ] Confirm trackpad inertia and repeat gesture checks on physical phones, including form fields, short screens and portrait rotation.
 - [x] Finish fading the particles before Work appears. Preserve the lower and upper cyan glows. Keep a readable, normally scrolling layout with reduced motion.
 
 **Done when** every input lands on the intended stage with no accidental skips or stranded partial transitions.

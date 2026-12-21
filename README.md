@@ -13,7 +13,13 @@ npm run dev
 
 Edit project details in `src/data.ts`. The standalone prototype in `preview/` is for comparison. Its optional local font files are excluded from Git.
 
-## Particle rendering in v1
+## Touch navigation in v2
+
+A clear vertical swipe starts a transition after 20 CSS pixels of travel, while the finger is still on the screen. The portrait and logos begin scattering immediately. Each logo transition still takes 2.36 seconds. Hold the same swipe past the end of the transition to check that it advances only once.
+
+Horizontal drags rotate the portrait. Scrollable panels keep the gesture if there is more content in the swipe direction. Wheel and keyboard navigation retain their original easing.
+
+## Particle rendering
 
 The app prepares the portrait and three logo shapes in a Web Worker and transfers the finished buffers to the renderer. Navigation is available while the worker runs. Browsers without worker canvas support generate the same shapes on the main thread. WebGL uses 36,000 particles, with a 6,900-point Canvas path when WebGL is unavailable at startup.
 
