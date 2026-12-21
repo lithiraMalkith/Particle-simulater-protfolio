@@ -8,6 +8,7 @@
     "build": "npm run check && vite build",
     "preview": "vite preview",
     "test": "playwright test",
+    "render-art": "node scripts/render-art.mjs",
     "compare": "npm run build && node scripts/compare.mjs"
   },
   "dependencies": {

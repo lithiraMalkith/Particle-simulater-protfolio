@@ -1,13 +1,14 @@
 import { buildPortrait, type PortraitPoint } from './portrait';
 import { randomFactory } from './math';
 
-export type Point = { x: number; y: number; light: number };
+type Point = { x: number; y: number; light: number };
 export type Geometry = ReturnType<typeof buildGeometry>;
 
 export function buildGeometry(count: number) {
-  function sample(draw: (brush: CanvasRenderingContext2D) => void, seed: number, density = .3) {
-    const mask = document.createElement('canvas');
-    mask.width = mask.height = 400;
+  function sample(draw: (brush: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D) => void, seed: number, density = .3) {
+    const mask = typeof document === 'undefined'
+      ? new OffscreenCanvas(400, 400)
+      : Object.assign(document.createElement('canvas'), { width: 400, height: 400 });
     const brush = mask.getContext('2d', { willReadFrequently: true })!;
     brush.fillStyle = brush.strokeStyle = '#fff';
     draw(brush);
@@ -74,5 +75,27 @@ export function buildGeometry(count: number) {
     scatterField[i + 1] = randomField() * 2 - 1;
     scatterField[i + 2] = randomField();
   }
-  return { cloud, scatterField };
+
+  // Use the GPU attribute layout for both renderers. The worker transfers the
+  // backing buffers instead of cloning four arrays of individual point objects.
+  const targets = cloud.map((points, stage) => {
+    const data = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      data[i * 3] = points[i].x;
+      data[i * 3 + 1] = points[i].y;
+      data[i * 3 + 2] = stage === 0 ? cloud[0][i].depth : points[i].light;
+    }
+    return data;
+  });
+  const surface = new Float32Array(count * 2);
+  const portraitStyle = new Float32Array(count * 4);
+  cloud[0].forEach((point, i) => {
+    surface[i * 2] = point.light;
+    surface[i * 2 + 1] = point.center;
+    portraitStyle[i * 4] = point.seed;
+    portraitStyle[i * 4 + 1] = point.grain;
+    portraitStyle[i * 4 + 2] = point.freedom;
+    portraitStyle[i * 4 + 3] = point.turn;
+  });
+  return { count, targets, surface, portraitStyle, scatterField };
 }

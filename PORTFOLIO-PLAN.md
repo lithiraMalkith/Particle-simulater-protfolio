@@ -45,6 +45,7 @@ The automated checks use desktop Chrome with a phone viewport. They cover the la
 
 - [x] Move portrait geometry, logo sampling, shaders, lighting, and the renderer into separate modules. Preserve the same random seeds, glasses, sweater silhouette, and drag rotation.
 - [x] Keep a single active particle renderer. Reuse GPU buffers and avoid allocating a new point array on every Canvas fallback frame.
+- [x] Pre-render the cyan light and footer artwork, transfer particle buffers from a Web Worker, and scale particle resolution after sustained frame-time changes. Keep a main-thread fallback for browsers without worker canvas support.
 - [ ] Measure the current 36,000-point WebGL path and 6,900-point Canvas path. Compare canvas resolution caps of 1, 1.5, and 2 against the current maximum of 3. See [MDN’s WebGL performance guidance](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/WebGL_best_practices#consider_rendering_to_a_smaller_back_buffer).
 - [ ] Lower resolution first if the device struggles. Then reduce particle density with samples spread across every part of the portrait. The existing buffers group points by body part, so drawing just the first points can remove the hair or glasses.
 - [ ] Adjust quality only after sustained frame-time changes. Pause work when hidden, when the particle layer is fully transparent, or when the device requests reduced motion. Resume on reverse navigation. Provide a still visual if both rendering paths struggle.

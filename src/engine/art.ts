@@ -1,15 +1,13 @@
 import { clamp, randomFactory, smooth } from './math';
 
 // A small cyan source at the edge spreads into a long, softly dithered gradient.
-export function paintSunlight(lights: { layer: HTMLCanvasElement }[]) {
+export function paintSunlight(canvas: HTMLCanvasElement) {
   const width = 1152, height = 720;
   const random = randomFactory(897);
 
-  const [bottom, top] = lights.map(({ layer }) => {
-    layer.width = width;
-    layer.height = height;
-    return layer.getContext('2d')!;
-  });
+  canvas.width = width;
+  canvas.height = height;
+  const bottom = canvas.getContext('2d')!;
   const image = bottom.createImageData(width, height);
   const data = image.data;
   for (let row = 0; row < height; row++) {
@@ -28,14 +26,12 @@ export function paintSunlight(lights: { layer: HTMLCanvasElement }[]) {
     }
   }
   bottom.putImageData(image, 0, 0);
-  top.translate(width, height);
-  top.rotate(Math.PI);
-  top.drawImage(bottom.canvas, 0, 0);
 }
 
 // Project a trefoil onto the footer. The camera sees a hollow tube of fine particle strands.
-export function paintKnot(footer: HTMLElement) {
-  const canvas = footer.querySelector<HTMLCanvasElement>('.pf-knot')!;
+export function paintKnot(canvas: HTMLCanvasElement) {
+  canvas.width = 1200;
+  canvas.height = 1000;
   const brush = canvas.getContext('2d')!;
   const random = randomFactory(2519);
   const tau = 2 * Math.PI;

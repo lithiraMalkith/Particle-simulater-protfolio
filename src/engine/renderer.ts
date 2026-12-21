@@ -31,8 +31,7 @@ function useProgram(gl: WebGL2RenderingContext, vertex: string, fragment: string
 }
 
 export function createPointRenderer(gl: WebGL2RenderingContext, scene: Scene) {
-  const { cloud, scatterField, spark, shard, size, logoSlots, logoLight, portraitFrame } = scene;
-  const count = cloud[0].length;
+  const { targets, count, surface, portraitStyle, scatterField, spark, shard, size, logoSlots, logoLight, portraitFrame } = scene;
   const program = useProgram(gl, vertex, fragment);
   const geometry = gl.createVertexArray();
   gl.bindVertexArray(geometry);
@@ -44,19 +43,7 @@ export function createPointRenderer(gl: WebGL2RenderingContext, scene: Scene) {
     gl.vertexAttribPointer(location, channels, gl.FLOAT, false, 0, 0);
   }
 
-  cloud.forEach((points, stage) => {
-    const data = new Float32Array(count * 3);
-    points.forEach(({ x, y, light }, index) => {
-      data.set([x, y, stage === 0 ? cloud[0][index].depth : light], index * 3);
-    });
-    upload(stage, 3, data);
-  });
-  const surface = new Float32Array(count * 2);
-  const portraitStyle = new Float32Array(count * 4);
-  cloud[0].forEach(({ seed, grain, freedom, turn, light, center }, index) => {
-    surface.set([light, center], index * 2);
-    portraitStyle.set([seed, grain, freedom, turn], index * 4);
-  });
+  targets.forEach((data, stage) => upload(stage, 3, data));
   upload(5, 2, surface);
   upload(6, 4, portraitStyle);
   upload(7, 3, scatterField);

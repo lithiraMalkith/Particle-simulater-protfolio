@@ -135,9 +135,15 @@ html:has(#portfolio-preview.is-guided) { overscroll-behavior-y: none; }
   #portfolio-preview .pf-tech p { margin-top: 10px; font-size: clamp(14px, 3.9cqw, 17px); }
 }
 #portfolio-preview .pf-sun {
+  position: absolute; inset: 0;
   pointer-events: none; opacity: 0; transform-origin: center bottom;
 }
+#portfolio-preview .pf-sun::before {
+  content: ''; position: absolute; inset: 0;
+  background: url('/sunlight.webp') center / 100% 100% no-repeat;
+}
 #portfolio-preview .pf-sun-top { transform-origin: center top; }
+#portfolio-preview .pf-sun-top::before { transform: rotate(180deg); }
 #portfolio-preview .pf-canvas, #portfolio-preview .pf-particle-canvas {
   opacity: var(--particle-opacity, 1);
 }

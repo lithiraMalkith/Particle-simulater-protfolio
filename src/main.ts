@@ -4,10 +4,10 @@ import { names, techSummaries } from './data';
 import { setupWork } from './work';
 import { setupLab } from './lab';
 import { clamp, smooth } from './engine/math';
-import { buildGeometry } from './engine/geometry';
+import { loadGeometry } from './engine/loadGeometry';
+import { ParticleResolution } from './engine/resolution';
 import { createCanvasRenderer } from './engine/canvas';
-import { createPointRenderer, type Morph } from './engine/renderer';
-import { paintKnot, paintSunlight } from './engine/art';
+import { createPointRenderer, type Scene } from './engine/renderer';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -15,6 +15,7 @@ const root = document.getElementById('portfolio-preview')!;
 const story = root.querySelector<HTMLElement>('.pf-story')!;
 const hero = root.querySelector<HTMLElement>('.pf-hero')!;
 const footer = root.querySelector<HTMLElement>('.pf-footer')!;
+const knot = footer.querySelector<HTMLImageElement>('.pf-knot')!;
 const scene = root.querySelector<HTMLElement>('.pf-scene')!;
 const copy = root.querySelector<HTMLElement>('.pf-copy')!;
 const tech = root.querySelector<HTMLElement>('.pf-tech')!;
@@ -29,15 +30,17 @@ let guided = false;
 const theme = getComputedStyle(root);
 const spark = theme.getPropertyValue('--spark').trim();
 const shard = theme.getPropertyValue('--shard').trim();
-const count = gl ? 36000 : 6900;
+const geometryReady = loadGeometry(gl ? 36000 : 6900);
+const resolution = new ParticleResolution();
+const touch = window.matchMedia('(pointer: coarse)');
 const portraitEnd = .015;
 const introSpan = .55;
 const lightRise = .54;
 const lightFade = .66;
 const logoSteps = techSummaries.length + 1;
 const lights = [
-  { id: 'bottom', layer: field.querySelector<HTMLCanvasElement>('.pf-sun-bottom')!, start: .47, end: .735 },
-  { id: 'top', layer: field.querySelector<HTMLCanvasElement>('.pf-sun-top')!, start: .735, end: 1 },
+  { layer: field.querySelector<HTMLElement>('.pf-sun-bottom')!, start: .47, end: .735 },
+  { layer: field.querySelector<HTMLElement>('.pf-sun-top')!, start: .735, end: 1 },
 ];
 const stops = [
   ...Array.from({ length: logoSteps }, (_, i) => introSpan * i / logoSteps),
@@ -78,8 +81,8 @@ const logoLight = { x: 0, y: 0, strength: 0 };
 let portraitAngle: number | null = null;
 const portraitFrame = { x: -130, y: -120, yaw: -.05, pitch: .08, phase: 0, reveal: 0 };
 const size = { width: 0, height: 0, centerY: 0, zoom: 1, ratio: 1 };
-const particles = { ...buildGeometry(count), spark, shard, logoSlots, logoLight, portraitFrame, size };
-const drawCanvas = createCanvasRenderer(ctx, particles);
+let particles: Scene | undefined;
+let drawCanvas: ReturnType<typeof createCanvasRenderer> | undefined;
 
 function updatePortraitFrame(phase: number, elapsed: number) {
   const light = lightTarget ?? {
@@ -110,7 +113,7 @@ function morphAt(progress: number) {
   return { index, scatter: clamp(Math.max(approach, departure)) };
 }
 
-function revealLight(layer: HTMLCanvasElement, progress: number) {
+function revealLight(layer: HTMLElement, progress: number) {
   const rise = smooth(clamp(progress / lightRise));
   const fade = smooth(clamp((progress - lightFade) / (1 - lightFade)));
   const strength = rise * (1 - fade);
@@ -142,7 +145,7 @@ function revealLight(layer: HTMLCanvasElement, progress: number) {
 }
 
 function drawIntro() {
-  if (particleOpacity === 0) return;
+  if (!drawCanvas || particleOpacity === 0 || !artVisible || document.hidden) return;
   const morph = morphAt(playhead);
   lightMote.hidden = !lightTarget || morph.index > 0 || morph.scatter > 0 || portraitFrame.reveal < 1;
   if (!lightMote.hidden) {
@@ -159,10 +162,12 @@ function stopIdleMotion() {
 
 function queueIdleMotion() {
   stopIdleMotion();
-  if (reduce.matches || document.hidden || !artVisible || particleOpacity === 0) return;
+  if (!particles || reduce.matches || document.hidden || !artVisible || particleOpacity === 0) return;
+  resolution.resetWindow();
   // Keep one clock through the morphs, including when scrolling backwards.
   let previous = performance.now();
   const advance = (now: number) => {
+    if (resolution.sample(now - previous)) resizeSurface();
     const seconds = clamp((now - previous) / 1000);
     previous = now;
     const elapsed = Math.min(75, seconds * 1000);
@@ -185,7 +190,7 @@ function queueIdleMotion() {
 
 function refresh() {
   particleCanvas.hidden = !pointRenderer;
-  canvas.hidden = Boolean(pointRenderer);
+  canvas.hidden = !drawCanvas || Boolean(pointRenderer);
   if (!idle) drawIntro();
 }
 
@@ -200,25 +205,32 @@ function layoutLogos() {
   });
 }
 
+function resizeSurface() {
+  if (!particles) return;
+  size.ratio = resolution.ratio;
+  const surface = pointRenderer ? particleCanvas : canvas;
+  const width = Math.round(size.width * size.ratio);
+  const height = Math.round(size.height * size.ratio);
+  if (surface.width !== width) surface.width = width;
+  if (surface.height !== height) surface.height = height;
+}
+
 function resize() {
   const width = field.clientWidth;
   const height = field.clientHeight;
   if (!width || !height) return;
-  const ratio = Math.min(window.devicePixelRatio || 1, 3, 4096 / Math.max(width, height));
+  resolution.configure(width, height, window.devicePixelRatio || 1, touch.matches);
   const centerY = height * .44;
   const zoom = Math.min(width / 365, Math.max(1, hero.clientHeight - 110) / 390);
-  Object.assign(size, { width, height, centerY, ratio, zoom });
+  Object.assign(size, { width, height, centerY, zoom });
   layoutLogos();
   locateLight();
-  for (const surface of [canvas, particleCanvas]) {
-    surface.width = Math.round(width * ratio);
-    surface.height = Math.round(height * ratio);
-  }
+  resizeSurface();
   refresh();
 }
 
 function setupPointRenderer() {
-  if (!gl) return;
+  if (!gl || !particles || gl.isContextLost()) return;
   try {
     pointRenderer = createPointRenderer(gl, particles);
   } catch (error) {
@@ -311,6 +323,7 @@ function renderAt(progress: number) {
 function setStage(index: number) {
   stageIndex = index;
   root.dataset.stage = names[index];
+  if ((!guided || index >= 3) && !knot.hasAttribute('src')) knot.src = knot.dataset.src!;
 }
 
 // One gesture drives a complete GSAP transition. Only explicit navigation can interrupt it.
@@ -491,12 +504,14 @@ particleCanvas.addEventListener('webglcontextlost', event => {
   event.preventDefault();
   pointRenderer = undefined;
   stopIdleMotion();
+  resizeSurface();
   refresh();
   queueIdleMotion();
 });
 particleCanvas.addEventListener('webglcontextrestored', () => {
   setupPointRenderer();
   stopIdleMotion();
+  resizeSurface();
   refresh();
   queueIdleMotion();
 });
@@ -508,6 +523,7 @@ new IntersectionObserver(([entry]) => {
   refresh();
 }).observe(field);
 new ResizeObserver(resize).observe(field);
+touch.addEventListener('change', resize);
 const layoutObserver = new ResizeObserver(() => { layoutLogos(); refresh(); });
 chapters.forEach(({ article }) => layoutObserver.observe(article));
 function applyMotionPreference() {
@@ -530,12 +546,18 @@ function applyMotionPreference() {
 }
 reduce.addEventListener('change', applyMotionPreference);
 root.classList.add('is-ready');
-setupPointRenderer();
-resize();
 applyMotionPreference();
-const prepareArt = () => {
-  paintSunlight(lights);
-  paintKnot(footer);
-};
-if ('requestIdleCallback' in window) window.requestIdleCallback(prepareArt, { timeout: 900 });
-else setTimeout(prepareArt, 0);
+resize();
+
+// Navigation is available during generation. Draw the current stage without
+// resetting a swipe or a direct jump that happened while the worker ran.
+geometryReady.then(geometry => {
+  particles = { ...geometry, spark, shard, logoSlots, logoLight, portraitFrame, size };
+  drawCanvas = createCanvasRenderer(ctx, particles);
+  setupPointRenderer();
+  resize();
+  queueIdleMotion();
+  performance.mark('particles-ready');
+}).catch(error => {
+  console.error('Could not prepare the particle scene.', error);
+});

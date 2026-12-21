@@ -1,13 +1,13 @@
-import type { PortraitPoint } from './portrait';
 import type { Morph, Scene } from './renderer';
 import { bell, clamp, smooth } from './math';
 
 export function createCanvasRenderer(ctx: CanvasRenderingContext2D, scene: Scene) {
-  const { cloud, scatterField, spark, shard, size, logoSlots, logoLight, portraitFrame } = scene;
+  const { targets, count, surface, portraitStyle, scatterField, spark, shard, size, logoSlots, logoLight, portraitFrame } = scene;
   const posed = { x: 0, y: 0, light: 0 };
 
-  function posePortrait(point: PortraitPoint) {
-    const { x, y, depth, grain, turn, seed, freedom } = point;
+  function posePortrait(i: number, seed: number, grain: number) {
+    const x = targets[0][3 * i], y = targets[0][3 * i + 1], depth = targets[0][3 * i + 2];
+    const freedom = portraitStyle[4 * i + 2], turn = portraitStyle[4 * i + 3];
     const { yaw, pitch, phase, reveal } = portraitFrame;
     const angle = yaw;
     const tilt = pitch * turn;
@@ -18,8 +18,8 @@ export function createCanvasRenderer(ctx: CanvasRenderingContext2D, scene: Scene
     let px = (x * Math.cos(angle) + depth * Math.sin(angle)) * scale + freedom * (.69 * Math.sin(wave) + .38 * Math.sin(shimmer));
     let py = ((y + 42) * Math.cos(tilt) - z * Math.sin(tilt) - 42) * scale + freedom * (.69 * Math.cos(wave + x * .043) + .38 * Math.cos(shimmer + grain * 7));
     const beam = Math.exp(-(((portraitFrame.x - px) / 62) ** 2 + ((portraitFrame.y - py) / 69) ** 2));
-    let light = point.light * (.22 + 1.4 * grain ** 2) * (.79 + .21 * Math.sin(shimmer + 2 * Math.cos(wave))) * (1 + 2.3 * beam);
-    const facing = z + point.center * Math.sin(angle);
+    let light = surface[2 * i] * (.22 + 1.4 * grain ** 2) * (.79 + .21 * Math.sin(shimmer + 2 * Math.cos(wave))) * (1 + 2.3 * beam);
+    const facing = z + surface[2 * i + 1] * Math.sin(angle);
     const visibility = smooth(clamp((facing + 12) / 24));
     light *= freedom < 1 ? 1.55 * visibility : (.09 + visibility) * (1 + 1.25 * Math.exp(-Math.abs(facing) / 17));
     if (reveal < 1) {
@@ -43,25 +43,28 @@ export function createCanvasRenderer(ctx: CanvasRenderingContext2D, scene: Scene
     const phase = portraitFrame.phase;
     const portraitWeight = index === 0 ? 1 - smooth(scatter) : 0;
     const logoWeight = 1 - portraitWeight;
-    const points = cloud[index];
+    const points = targets[index];
     const { width, height, centerY, zoom, ratio } = size;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, width, height);
     ctx.translate(width / 2, centerY);
     ctx.scale(zoom, zoom);
-    const stride = points.length > 10000 ? 7 : 1;
-    for (let number = 0; number < points.length; number += stride) {
-      let { x, y, light } = index === 0 ? posePortrait(cloud[0][number]) : points[number];
-      if (index > 0) {
+    const stride = count > 10000 ? 7 : 1;
+    for (let number = 0; number < count; number += stride) {
+      const seed = portraitStyle[4 * number], grain = portraitStyle[4 * number + 1];
+      const k = number * 3;
+      let x, y, light;
+      if (index === 0) {
+        ({ x, y, light } = posePortrait(number, seed, grain));
+      } else {
         const slot = (index - 1) * 3;
-        x = logoSlots[slot] + x * logoSlots[slot + 2];
-        y = logoSlots[slot + 1] + y * logoSlots[slot + 2];
+        x = logoSlots[slot] + points[k] * logoSlots[slot + 2];
+        y = logoSlots[slot + 1] + points[k + 1] * logoSlots[slot + 2];
+        light = points[k + 2];
       }
-      const { seed, grain } = cloud[0][number];
       let depthScale = 1;
       const dust = number % 4 === 0;
       if (scatter > 0 || dust) {
-        const k = number * 3;
         const depth = scatterField[k + 2];
         const delay = .24 * seed;
         const flight = dust ? 1 : smooth(clamp((scatter - delay) / (1 - delay)));
@@ -94,7 +97,7 @@ export function createCanvasRenderer(ctx: CanvasRenderingContext2D, scene: Scene
       if (light <= .002) continue;
       const dot = (number % 53 === 0 ? .88 : .34 + (number % 11) * .027) * (1 + .65 * portraitWeight + .28 * logoWeight + .55 * shine) * depthScale;
       ctx.beginPath();
-      const tint = cloud[0][number].grain < .74 - .39 * shine ? shard : spark;
+      const tint = grain < .74 - .39 * shine ? shard : spark;
       ctx.fillStyle = `rgba(${tint}, ${Math.min(1, light * (1 + .42 * portraitWeight))})`;
       ctx.arc(x, y, dot, 0, Math.PI * 2);
       ctx.fill();

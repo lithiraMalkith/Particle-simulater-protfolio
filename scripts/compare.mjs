@@ -40,6 +40,7 @@ async function capture(browser, version, size) {
   });
   await page.goto(urls[version]);
   await page.waitForSelector('main.is-guided');
+  await page.waitForSelector('.pf-particle-canvas:not([hidden]), .pf-canvas:not([hidden])');
   const metrics = await page.evaluate(() => {
     const canvas = document.querySelector('.pf-particle-canvas');
     const gl = canvas.hidden ? null : canvas.getContext('webgl2');

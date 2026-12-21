@@ -13,6 +13,14 @@ npm run dev
 
 Edit project details in `src/data.ts`. The standalone prototype in `preview/` is for comparison. Its optional local font files are excluded from Git.
 
+## Particle rendering in v1
+
+The app prepares the portrait and three logo shapes in a Web Worker and transfers the finished buffers to the renderer. Navigation is available while the worker runs. Browsers without worker canvas support generate the same shapes on the main thread. WebGL uses 36,000 particles, with a 6,900-point Canvas path when WebGL is unavailable at startup.
+
+On touch screens the particle canvas starts at up to twice the CSS resolution. Two consecutive slow seconds lower the resolution by half a step. Six smooth seconds allow it to rise again. Text, particle count and transition timing stay unchanged. The performance mark `particles-ready` records when geometry and renderer setup finish.
+
+The two light effects share one pre-rendered image. The footer image loads as visitors approach Work or jump to a later stage. After editing `src/engine/art.ts`, run `npm run render-art` with the same browser setup used for the tests. Commit the resulting `public/sunlight.webp` and `public/knot.webp` files. Normal production builds use the committed files.
+
 ## Deploy on Vercel
 
 Import the repository and select the Vite preset. Use the repository root, build command `npm run build`, and output directory `dist`. The portfolio requires no API keys.
