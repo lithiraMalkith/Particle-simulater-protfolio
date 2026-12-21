@@ -1,0 +1,2018 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lithira · Frontend developer</title>
+<style>
+  body { margin: 0; background: #000; }
+  /* Local typography test. Keep the downloaded font files out of public builds. */
+  @font-face {
+    font-family: 'SF Pro Display';
+    src: local('SFProDisplay-Semibold'), url('./test-fonts/SF-Pro-Display-Semibold.otf') format('opentype');
+    font-weight: 600;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'SF Pro Text';
+    src: local('SFProText-Regular'), url('./test-fonts/SF-Pro-Text-Regular.otf') format('opentype');
+    font-weight: 400;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'SF Pro Text';
+    src: local('SFProText-Medium'), url('./test-fonts/SF-Pro-Text-Medium.otf') format('opentype');
+    font-weight: 500;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'SF Pro Text';
+    src: local('SFProText-Semibold'), url('./test-fonts/SF-Pro-Text-Semibold.otf') format('opentype');
+    font-weight: 600;
+    font-display: swap;
+  }
+  #portfolio-preview {
+    --stage-bg: #000;
+    --ink: #f6fcff;
+    --secondary: #b5cad4;
+    --line: #20343f;
+    --surface: #08131b;
+    --accent: #21d4ff;
+    --spark: 246, 252, 255;
+    --shard: 33, 212, 255;
+    --nav-height: 64px;
+    box-sizing: border-box;
+    color: var(--ink);
+    background: var(--stage-bg);
+    --font-text: 'SF Pro Text', -apple-system, BlinkMacSystemFont, Inter, 'Segoe UI', system-ui, sans-serif;
+    --font-display: 'SF Pro Display', var(--font-text);
+    font-family: var(--font-text);
+    color-scheme: dark;
+  }
+  #portfolio-preview *, #portfolio-preview *::before, #portfolio-preview *::after { box-sizing: border-box; }
+  #portfolio-preview [hidden] { display: none !important; }
+  #portfolio-preview :is(h1, h2, h3, p) { margin: 0; }
+  #portfolio-preview a { color: inherit; text-decoration: none; }
+  #portfolio-preview button, #portfolio-preview input { font: inherit; }
+  #portfolio-preview button { cursor: pointer; }
+  #portfolio-preview button, #portfolio-preview a { -webkit-tap-highlight-color: transparent; }
+  #portfolio-preview :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+  #portfolio-preview button { color: inherit; }
+  #portfolio-preview .pf-shell { padding-inline: clamp(18px, 5vw, 56px); }
+  #portfolio-preview .pf-nav {
+    min-height: var(--nav-height); display: flex; justify-content: space-between; align-items: center; gap: 14px;
+    position: sticky; top: 0; z-index: 5; background: transparent;
+    font-size: 16px; text-shadow: 0 1px 8px #000, 0 0 16px #000;
+  }
+  #portfolio-preview .pf-brand { font-size: 1.25em; }
+  #portfolio-preview .pf-nav nav { display: flex; align-items: center; gap: clamp(18px, 3vw, 32px); }
+  #portfolio-preview .pf-nav a { display: inline-flex; align-items: center; min-height: 44px; }
+  #portfolio-preview .pf-nav a:hover { color: var(--accent); }
+  html:has(#portfolio-preview.is-guided) { overscroll-behavior-y: none; }
+  #portfolio-preview.is-guided {
+    position: relative; height: 100dvh; overflow: clip; overscroll-behavior: none;
+  }
+  #portfolio-preview .pf-hero {
+    position: relative; height: calc(100dvh - var(--nav-height));
+    background: var(--stage-bg);
+  }
+  #portfolio-preview .pf-scene {
+    display: grid; grid-template-areas: 'scene'; justify-items: center;
+    position: absolute; inset: calc(-1 * var(--nav-height)) 0 0; isolation: isolate; container-type: size; overflow: clip;
+  }
+  #portfolio-preview .pf-scene > * { grid-area: scene; }
+  #portfolio-preview .pf-copy {
+    position: relative;
+    display: grid; justify-items: center; gap: 12px; align-self: end;
+    margin-bottom: max(env(safe-area-inset-bottom), clamp(32px, 11dvh, 112px)); max-width: 94%; z-index: 1; pointer-events: none; text-align: center;
+    transform: translateY(calc(-48px * var(--copy-progress, 0)));
+    opacity: var(--intro-opacity, 1);
+    text-shadow: 0 2px 12px var(--stage-bg), 0 0 24px var(--stage-bg), 0 0 42px var(--stage-bg);
+  }
+  #portfolio-preview .pf-copy::before {
+    content: ''; position: absolute; z-index: -1; inset: -38% -14%;
+    background: radial-gradient(ellipse, #0009 12%, #0005 48%, transparent 73%);
+  }
+  #portfolio-preview :is(.pf-nav, .pf-copy h1, .pf-tech h2, .pf-page h2) {
+    font-family: var(--font-display); font-weight: 600; letter-spacing: -.04em; text-wrap: balance;
+  }
+  #portfolio-preview .pf-copy h1 { font-size: clamp(38px, min(6cqw, 8.3cqh), 80px); line-height: 1.02; }
+  #portfolio-preview .pf-punctuation { color: var(--accent); }
+  #portfolio-preview .pf-copy > p { color: var(--ink); font-size: 16px; line-height: 1.5; max-width: 56ch; text-wrap: balance; }
+  #portfolio-preview .pf-field {
+    position: absolute; inset: 0; touch-action: pan-y; overflow: clip;
+  }
+  #portfolio-preview .pf-field.is-portrait { cursor: grab; user-select: none; }
+  #portfolio-preview .pf-field.is-dragging { cursor: grabbing; }
+  #portfolio-preview .pf-field canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  /* The face, moving reflection and thin outer rim share the same light source. */
+  #portfolio-preview .pf-glass {
+    position: relative; isolation: isolate; border: 1px solid #b8eeff40;
+    background:
+      radial-gradient(ellipse 90% 95% at 12% -36%, #e9ffff42, #c4efff0a 69%, transparent 70%),
+      radial-gradient(ellipse 70% 110% at 92% 128%, #31d8ff44, transparent 78%),
+      linear-gradient(135deg, #c6f6ff21, #6ecaff05 42%, #60c1ff12 80%, #d2fcff21),
+      #081c29a8;
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    backdrop-filter: blur(22px) saturate(170%);
+    box-shadow: inset 0 2px 3px #f0ffff40, inset 0 -2px 4px #8edfff30,
+      inset 2px 0 10px #c9ffff0d, inset 0 0 0 4px #b2efff07, 0 10px 32px #0005;
+  }
+  #portfolio-preview .pf-glass::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    border-radius: inherit; opacity: 0;
+    background:
+      radial-gradient(ellipse 120px 95px at var(--glass-x, 50%) var(--glass-y, 0%), #f5ffff42, #5cddff1f 46%, transparent),
+      linear-gradient(115deg, transparent 39%, #befaff0d 45%, #fff2 49%, #e0ffff08 51%, transparent 59%)
+        calc(100% - var(--glass-x, 50%)) 50% / 200% 100% no-repeat;
+    transition: opacity .32s ease-out;
+  }
+  #portfolio-preview .pf-glass:is(.is-lit, :focus-visible)::before { opacity: 1; transition-duration: .12s; }
+  #portfolio-preview .pf-glass.is-lit { --rim-x: var(--glass-x); --rim-y: var(--glass-y); }
+  @supports (mask-composite: exclude) {
+    #portfolio-preview .pf-glass::after {
+      content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 150px 125px at var(--rim-x, 22%) var(--rim-y, 0%), #fff, #b8faff99 45%, transparent),
+        linear-gradient(145deg, #f7ffffcc, transparent 31%, #7bdfff26 57%, #ddffffab 84%, #7fceff36);
+      mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      mask-composite: exclude;
+    }
+  }
+  #portfolio-preview .pf-tech {
+    position: absolute; inset: var(--nav-height) 4% env(safe-area-inset-bottom); z-index: 1; pointer-events: none;
+    text-align: center; text-shadow: 0 2px 8px #000, 0 0 18px #000;
+  }
+  #portfolio-preview .pf-tech article {
+    position: absolute; inset: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: 'logo copy'; place-items: center; column-gap: 4cqw;
+  }
+  #portfolio-preview .pf-tech article[aria-hidden="true"] { visibility: hidden; }
+  #portfolio-preview .pf-tech article:nth-child(even) { grid-template-areas: 'copy logo'; }
+  #portfolio-preview .pf-logo-slot { grid-area: logo; width: min(38cqw, 61cqh); aspect-ratio: 1; }
+  #portfolio-preview .pf-tech article > div:last-child { grid-area: copy; }
+  #portfolio-preview .pf-tech h2 { font-size: clamp(36px, 6.5cqw, 100px); line-height: 1.04; }
+  #portfolio-preview .pf-tech p {
+    margin: 16px auto 0; max-width: 36ch; font-size: clamp(16px, 1.45cqw, 23px);
+    color: #cee2ed; line-height: 1.48; text-wrap: balance;
+  }
+  @container (max-width: 740px) and (orientation: portrait) {
+    #portfolio-preview .pf-tech article, #portfolio-preview .pf-tech article:nth-child(even) {
+      grid-template-columns: 1fr; grid-template-areas: 'logo' 'copy'; align-content: center;
+      row-gap: clamp(14px, 4cqh, 38px);
+    }
+    #portfolio-preview .pf-logo-slot { width: min(66cqw, 44cqh, calc(100cqh - var(--nav-height) - env(safe-area-inset-bottom) - 154px)); }
+    #portfolio-preview .pf-tech h2 { font-size: clamp(32px, 10cqw, 64px); }
+    #portfolio-preview .pf-tech p { margin-top: 10px; font-size: clamp(14px, 3.9cqw, 17px); }
+  }
+  #portfolio-preview .pf-sun {
+    pointer-events: none; opacity: 0; transform-origin: center bottom;
+  }
+  #portfolio-preview .pf-sun-top { transform-origin: center top; }
+  #portfolio-preview .pf-canvas, #portfolio-preview .pf-particle-canvas {
+    opacity: var(--particle-opacity, 1);
+  }
+  #portfolio-preview .pf-particle-canvas { pointer-events: none; }
+  #portfolio-preview .pf-light {
+    position: absolute; left: 50%; top: 44%; width: 4px; height: 4px; pointer-events: none;
+    border-radius: 50%; background: var(--ink);
+    box-shadow: 0 0 5px 2px #a6f3ffbb, 0 0 18px 5px #21d4ff66;
+  }
+  #portfolio-preview a.pf-project-link { justify-self: start; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; color: var(--accent); padding-block: 5px; }
+  #portfolio-preview .pf-page {
+    display: flex; align-items: center; flex-direction: column; text-align: center;
+    scroll-margin-top: var(--nav-height); padding: 16px; outline: none;
+  }
+  #portfolio-preview .pf-scene .pf-pages {
+    position: absolute; inset: var(--nav-height) 0 max(5dvh, env(safe-area-inset-bottom)); z-index: 2; pointer-events: none;
+  }
+  #portfolio-preview .pf-scene .pf-page {
+    position: absolute; inset: 0; opacity: var(--reveal, 0); overflow: auto; scrollbar-width: thin;
+  }
+  #portfolio-preview .pf-scene .pf-page:not([inert]) { pointer-events: auto; }
+  #portfolio-preview .pf-content { width: 100%; margin-block: auto; }
+  #portfolio-preview .pf-scene .pf-content { transform: translateY(calc((1 - var(--reveal, 0)) * 32px)); }
+  #portfolio-preview .pf-page h2 { font-size: clamp(38px, min(7.2vw, 10dvh), 100px); line-height: 1.04; }
+  #portfolio-preview .pf-work h2 { font-size: clamp(32px, min(5.6vw, 7.8dvh), 76px); }
+  #portfolio-preview .pf-eyebrow { color: var(--accent); font-size: 15px; font-weight: 500; margin-bottom: 12px; }
+  #portfolio-preview .pf-picker { display: inline-block; position: relative; padding: 6px 9px; }
+  #portfolio-preview .pf-picker select {
+    position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;
+    font: 400 15px var(--font-text); color: var(--ink); background: var(--surface);
+  }
+  #portfolio-preview .pf-picker:focus-within { outline: 2px solid var(--accent); border-radius: 8px; }
+  #portfolio-preview .pf-description {
+    color: #cee2ed; max-width: 49ch; margin-inline: auto; line-height: 1.48;
+    text-wrap: balance; font-size: clamp(16px, 1.45vw, 23px);
+  }
+  #portfolio-preview .pf-work .pf-description { font-size: clamp(15px, 1.2vw, 19px); }
+  #portfolio-preview .pf-project-art {
+    display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center;
+    max-width: min(1040px, 115dvh); margin: 1dvh auto 2dvh; mix-blend-mode: screen;
+  }
+  #portfolio-preview .pf-project-art :is(video,canvas) { width: 100%; aspect-ratio: 24/7; }
+  #portfolio-preview .pf-project-art img {
+    width: min(100%, 51dvh, 525px); height: auto; justify-self: center; border-radius: 10px;
+  }
+  #portfolio-preview .pf-mac {
+    mask-image: radial-gradient(ellipse 58% 55%, black 58%, transparent 100%);
+  }
+  #portfolio-preview .pf-page button:where(:not(.pf-launch,.pf-composer button)) {
+    border: 0; color: var(--secondary); background: transparent; padding: 6px; min-height: 40px;
+  }
+  #portfolio-preview .pf-page .pf-cycle { font: 400 40px/1 var(--font-display); }
+  #portfolio-preview :is(.pf-actions,.pf-quiz-list,.pf-suggestions,.pf-choices) {
+    display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 22px; font-size: 15px;
+  }
+  #portfolio-preview .pf-actions { margin-top: clamp(16px, 3dvh, 32px); }
+  #portfolio-preview .pf-work .pf-actions a {
+    display: inline-flex; align-items: center; min-height: 44px;
+    font: 500 clamp(14px, 1.1vw, 17px)/1.48 var(--font-text);
+  }
+  #portfolio-preview .pf-work .pf-launch { color: #cee2ed; }
+  #portfolio-preview .pf-work .pf-actions a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 5px; }
+  #portfolio-preview .pf-next { display: inline-flex; align-items: center; padding: 0 22px; min-height: 46px; border-radius: 28px; font-weight: 500; }
+  #portfolio-preview .pf-lab .pf-content { max-width: 660px; }
+  #portfolio-preview .pf-lab h2 { margin-bottom: 2dvh; }
+  #portfolio-preview .pf-lab .pf-composer { margin: 3dvh auto 16px; padding: 8px 8px 8px 22px; background-color: #081c2999; }
+  #portfolio-preview .pf-lab .pf-composer button { font-size: 24px; }
+  #portfolio-preview .pf-lab :is(.pf-suggestions, .pf-choices) { gap: 8px; }
+  #portfolio-preview .pf-lab :is(.pf-suggestions, .pf-choices) button {
+    font-size: 14px; background: #83dfff12; border-radius: 22px; padding: 8px 16px;
+  }
+  #portfolio-preview .pf-lab .pf-quiz-list { margin-top: 2dvh; gap: 2px 12px; }
+  #portfolio-preview .pf-quiz-list span, #portfolio-preview .pf-quiz-count { color: var(--secondary); font-size: 14px; }
+  #portfolio-preview .pf-lab .pf-quiz-list button, #portfolio-preview .pf-source { color: var(--accent); }
+  #portfolio-preview .pf-answer:not(:empty), #portfolio-preview .pf-feedback:not(:empty) {
+    font-size: 16px; line-height: 1.5; margin: 18px auto 0; text-wrap: balance;
+  }
+  #portfolio-preview .pf-answer a { display: inline-block; margin-inline: 6px; }
+  #portfolio-preview .pf-quiz h3 { margin: 14px auto 22px; font: 600 clamp(22px, 3vw, 32px)/1.15 var(--font-display); text-wrap: balance; outline: none; }
+  #portfolio-preview .pf-lab .pf-choices .is-right { background: var(--accent); color: #00111b; }
+  #portfolio-preview .pf-lab .pf-choices .is-wrong { text-decoration: line-through; }
+  #portfolio-preview .pf-choices button:disabled { cursor: default; }
+  #portfolio-preview :is(.pf-page button:enabled:hover,.pf-page a:hover,.pf-footer a:hover) { color: white; text-shadow: 0 0 14px #66dcff; }
+  #portfolio-preview > .pf-pages .pf-page { min-height: calc(100svh - var(--nav-height)); padding-block: 48px; background: radial-gradient(ellipse at bottom, #072430, transparent 60%); }
+  #portfolio-preview > .pf-pages .pf-lab { background: radial-gradient(ellipse at top, #072430, transparent 60%); }
+  #portfolio-preview .pf-footer {
+    --gutter: max(7vw, (100vw - 1220px) / 2);
+    color: var(--secondary); font-size: 15px; line-height: 1.55;
+    scroll-margin-top: var(--nav-height);
+    background: radial-gradient(ellipse 48% 55% at 74% 38%, #083d50a6, transparent 90%),
+      radial-gradient(ellipse 37% 32% at 26% 85%, #03212e, transparent);
+  }
+  #portfolio-preview.is-guided .pf-footer {
+    position: absolute; inset: var(--nav-height) 0 env(safe-area-inset-bottom);
+    overflow-y: auto; scrollbar-width: thin;
+  }
+  #portfolio-preview .pf-footer-body {
+    min-height: 100%; display: grid; grid-template-rows: 1fr auto;
+  }
+  #portfolio-preview .pf-invite {
+    position: relative; isolation: isolate; display: flex; align-items: center;
+    padding: clamp(30px, 6dvh, 84px) var(--gutter); overflow: clip;
+  }
+  #portfolio-preview:not(.is-guided) .pf-invite { min-height: 64svh; }
+  #portfolio-preview .pf-invite h2 {
+    font: 600 clamp(50px, min(7.3vw, 10.4dvh), 108px)/.98 var(--font-display);
+    color: var(--ink); letter-spacing: -.05em;
+  }
+  #portfolio-preview .pf-invite p {
+    margin-block: clamp(14px, 2.6dvh, 28px); max-width: min(38vw, 37ch);
+    font-size: clamp(16px, 1.35vw, 20px); line-height: 1.5;
+  }
+  #portfolio-preview .pf-invite .pf-contact {
+    display: inline-flex; align-items: center; gap: 12px; min-height: 44px;
+    font-size: 16px; font-weight: 500; color: var(--accent);
+  }
+  #portfolio-preview .pf-contact span { font-size: 21px; transition: transform .25s; }
+  #portfolio-preview .pf-contact:hover span { transform: translate(3px, -3px); }
+  #portfolio-preview .pf-knot {
+    position: absolute; z-index: -1; pointer-events: none;
+    width: min(61vw, 83dvh); height: 112%; object-fit: contain;
+    left: 73%; top: 50%; translate: -50% -50%;
+  }
+  #portfolio-preview .pf-directory {
+    position: relative; display: grid; grid-template-columns: 1fr 1.15fr 1fr 1.65fr;
+    gap: 24px; padding: clamp(24px, 4.5dvh, 60px) var(--gutter) clamp(12px, 2.6dvh, 32px);
+    background: linear-gradient(180deg, #07161c88, #000 96%);
+    border-top: 1px solid #89deff30; backdrop-filter: blur(20px);
+  }
+  #portfolio-preview .pf-directory nav { display: grid; align-content: start; justify-items: start; gap: 0; }
+  #portfolio-preview .pf-directory h3 {
+    margin-bottom: 10px; font-size: 12px; font-weight: 500; letter-spacing: .09em;
+    text-transform: uppercase; color: #8fa6b1;
+  }
+  #portfolio-preview .pf-directory a { padding-block: 5px; font-size: 15px; color: var(--ink); }
+  #portfolio-preview .pf-directory a:hover { color: var(--accent); }
+  #portfolio-preview .pf-bio strong {
+    display: block; margin-bottom: 10px; color: var(--ink); font: 600 30px/1.1 var(--font-display); letter-spacing: -.04em;
+  }
+  #portfolio-preview .pf-bio p { max-width: 34ch; text-wrap: pretty; }
+  @media (max-width: 800px) {
+    #portfolio-preview .pf-footer { --gutter: 5vw; }
+    #portfolio-preview .pf-directory { gap: 14px; }
+    #portfolio-preview .pf-directory a, #portfolio-preview .pf-bio { font-size: 14px; }
+  }
+  @media (max-width: 640px) {
+    #portfolio-preview .pf-footer { --gutter: 6vw; }
+    #portfolio-preview .pf-invite { padding-block: 28px; }
+    #portfolio-preview .pf-invite h2 { font-size: clamp(40px, 12vw, 68px); }
+    #portfolio-preview .pf-invite p { font-size: 15px; max-width: 25ch; margin-block: 16px 8px; }
+    #portfolio-preview .pf-invite > div { text-shadow: 0 2px 14px #000, 0 0 22px #000; }
+    #portfolio-preview .pf-knot {
+      width: 94vw; left: 92%; top: 44%; opacity: .8;
+      mask-image: linear-gradient(90deg, transparent 10%, black 30%);
+    }
+    #portfolio-preview .pf-invite .pf-contact { font-size: 14px; gap: 6px; }
+    #portfolio-preview .pf-invite .pf-contact span { font-size: 17px; }
+    #portfolio-preview .pf-directory { grid-template-columns: 1fr 1.2fr .9fr; gap: 18px 8px; padding-block: 22px 12px; }
+    #portfolio-preview .pf-directory h3 { font-size: 10px; margin-bottom: 6px; }
+    #portfolio-preview .pf-directory a { font-size: 13px; padding-block: 6px; }
+    #portfolio-preview .pf-bio { grid-column: 1 / -1; font-size: 13px; }
+    #portfolio-preview .pf-bio strong { font-size: 23px; margin-bottom: 5px; }
+    #portfolio-preview .pf-bio p { max-width: 42ch; }
+  }
+  @media (max-height: 680px) {
+    #portfolio-preview .pf-directory { padding-block: 14px 6px; row-gap: 10px; }
+    #portfolio-preview .pf-invite { padding-block: 18px; }
+    #portfolio-preview .pf-invite p { margin-block: 10px 4px; }
+    #portfolio-preview .pf-directory a { padding-block: 4px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #portfolio-preview .pf-glass::before { transition: none; }
+  }
+  #portfolio-preview .pf-composer {
+    display: flex; gap: 5px; margin: 8px 14px 14px; padding: 5px 5px 5px 16px;
+    border: 1px solid #bef3ff45; border-radius: 28px; background: #0006;
+  }
+  #portfolio-preview .pf-composer input {
+    width: 100%; min-width: 0; background: none; border: none; color: var(--ink); font-size: 16px;
+  }
+  #portfolio-preview .pf-composer input::placeholder { color: var(--secondary); }
+  #portfolio-preview .pf-composer button {
+    background: var(--accent); color: #00111b; border: 0; border-radius: 50%;
+    flex: none; width: 38px; height: 38px; display: grid; place-items: center;
+  }
+  #portfolio-preview .pf-composer button:disabled { opacity: .5; cursor: default; }
+  @media (max-width: 650px) {
+    #portfolio-preview .pf-copy { gap: 9px; }
+    #portfolio-preview .pf-copy h1 { font-size: clamp(30px, 9.4cqw, 54px); }
+    #portfolio-preview .pf-copy > p { font-size: 14px; max-width: 35ch; }
+  }
+  @media (max-width: 540px) {
+    #portfolio-preview .pf-nav { gap: 8px; padding-inline: 18px; font-size: 15px; }
+    #portfolio-preview .pf-nav nav { gap: 18px; }
+    #portfolio-preview .pf-project-art { margin-inline: -12px; grid-template-columns: 38px minmax(0, 1fr) 38px; }
+    #portfolio-preview .pf-page h2 { font-size: 11vw; }
+    #portfolio-preview .pf-work h2 { font-size: 9.4vw; }
+    #portfolio-preview .pf-quiz-list span { width: 100%; }
+  }
+  @media (max-height: 740px) {
+    #portfolio-preview .pf-scene .pf-page { padding-block: 6px; }
+    #portfolio-preview .pf-page h2 { font-size: min(9.6vw, 8dvh); }
+    #portfolio-preview .pf-work h2 { font-size: min(8.6vw, 6.8dvh); }
+    #portfolio-preview .pf-page .pf-eyebrow { margin-bottom: 5px; font-size: 14px; }
+    #portfolio-preview .pf-project-art { margin-block: 1.5dvh; }
+    #portfolio-preview .pf-project-art img { max-width: 39dvh; }
+    #portfolio-preview .pf-page :is(.pf-description,.pf-answer,.pf-feedback) { font-size: 14px; line-height: 1.4; }
+    #portfolio-preview .pf-page .pf-actions { margin-top: 12px; }
+    #portfolio-preview .pf-lab .pf-composer { margin-block: 12px; }
+    #portfolio-preview .pf-lab .pf-assistant:has(.pf-answer:not(:empty)) :is(.pf-description,.pf-suggestions) { display: none; }
+    #portfolio-preview .pf-lab :is(.pf-suggestions,.pf-choices) button { padding: 6px 12px; }
+    #portfolio-preview .pf-lab .pf-quiz-list { margin-top: 8px; }
+    #portfolio-preview .pf-quiz h3 { margin-block: 10px; }
+  }
+  @media (max-height: 560px) {
+    #portfolio-preview { --nav-height: 48px; }
+    #portfolio-preview .pf-copy { margin-bottom: max(16px, env(safe-area-inset-bottom)); gap: 6px; }
+    #portfolio-preview .pf-copy h1 { font-size: min(8vw, 11cqh); }
+    #portfolio-preview .pf-copy > p { font-size: 13px; }
+    #portfolio-preview .pf-logo-slot { width: min(36cqw, 56cqh); }
+    #portfolio-preview .pf-tech h2 { font-size: clamp(26px, 6cqw, 54px); }
+    #portfolio-preview .pf-tech p { margin-top: 10px; font-size: 14px; line-height: 1.4; }
+  }
+</style>
+
+<main id="portfolio-preview" aria-label="Frontend portfolio">
+  <header class="pf-nav pf-shell">
+    <a class="pf-brand" href="#pf-home">Lithira<span class="pf-punctuation">.</span></a>
+    <nav aria-label="Portfolio">
+      <a href="#pf-work">Work</a><a href="#pf-ai">AI lab</a><a href="#pf-about">About</a>
+    </nav>
+  </header>
+  <div class="pf-story">
+    <section class="pf-hero" id="pf-home" aria-labelledby="pf-role">
+      <div class="pf-scene" aria-label="Particle introduction and cyan light sequence">
+        <div class="pf-copy">
+          <h1 id="pf-role">Frontend <span>developer<span class="pf-punctuation">.</span></span></h1>
+          <p>I build interactive web experiences with React, Tailwind CSS, and Three.js.</p>
+        </div>
+        <section class="pf-tech" aria-label="Technologies"></section>
+        <div class="pf-field is-portrait">
+          <canvas class="pf-sun pf-sun-bottom" aria-hidden="true"></canvas>
+          <canvas class="pf-sun pf-sun-top" aria-hidden="true"></canvas>
+          <canvas class="pf-particle-canvas" role="img" aria-label="Rotating faceless particle portrait with wavy hair, glasses and a relaxed cable-knit turtleneck, morphing into technology logos" hidden></canvas>
+          <canvas class="pf-canvas" role="img" aria-label="Particles forming a portrait and technology logos"></canvas>
+          <span class="pf-light" aria-hidden="true" hidden></span>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="pf-pages">
+    <section class="pf-page pf-work" id="pf-work" tabindex="-1" aria-labelledby="pf-work-title">
+      <div class="pf-content">
+        <label class="pf-eyebrow pf-picker">Selected work<select aria-label="Choose a project"></select></label>
+        <h2 id="pf-work-title" aria-live="polite"><span>MacBook Pro</span><span class="pf-punctuation">.</span></h2>
+        <div class="pf-project-art">
+          <button type="button" class="pf-cycle" aria-label="Previous project">‹</button>
+          <video class="pf-mac" muted playsinline preload="auto" src="./macbook.mp4" aria-label="MacBook Pro opening in a strip of colored light"></video>
+          <canvas class="pf-study" width="1100" height="320" hidden aria-hidden="true"></canvas>
+          <img alt="" width="960" height="590" hidden>
+          <button type="button" class="pf-cycle" aria-label="Next project">›</button>
+        </div>
+        <p class="pf-description"></p>
+        <div class="pf-actions">
+          <a class="pf-launch" target="_blank" rel="noopener">View project ↗</a>
+          <a class="pf-source" target="_blank" rel="noopener">GitHub ↗</a>
+        </div>
+      </div>
+    </section>
+    <section class="pf-page pf-lab" id="pf-ai" tabindex="-1" aria-labelledby="pf-ai-title">
+      <div class="pf-content">
+        <p class="pf-eyebrow">AI lab</p>
+        <h2 id="pf-ai-title">Ask my AI<span class="pf-punctuation">.</span></h2>
+        <div class="pf-assistant">
+          <p class="pf-description">A small model runs in your browser to match questions to answers about my work.</p>
+          <form class="pf-composer pf-glass">
+            <input aria-label="Ask the portfolio assistant" placeholder="Ask about my work…" autocomplete="off" maxlength="400" required>
+            <button type="submit" aria-label="Ask" disabled>↑</button>
+          </form>
+          <div class="pf-suggestions">
+            <button type="button">How does the MacBook rotate?</button>
+            <button type="button">What’s your stack?</button>
+          </div>
+          <div class="pf-answer" role="status"></div>
+          <div class="pf-quiz-list">
+            <span>Sample quizzes</span>
+            <button type="button">React →</button>
+            <button type="button">Three.js →</button>
+          </div>
+        </div>
+        <div class="pf-quiz" hidden>
+          <p class="pf-quiz-count"></p>
+          <h3 tabindex="-1"></h3>
+          <div class="pf-choices"></div>
+          <p class="pf-feedback" role="status"></p>
+          <div class="pf-actions">
+            <button class="pf-quit" type="button">← Back to AI</button>
+            <button class="pf-next pf-launch pf-glass" type="button" hidden>Next question →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <footer class="pf-footer" id="pf-about" aria-labelledby="pf-contact-title">
+    <div class="pf-footer-body">
+      <div class="pf-invite">
+        <div>
+          <h2 id="pf-contact-title">Let’s work<br>together<span class="pf-punctuation">.</span></h2>
+          <p>Have a project in mind?<br>Tell me what you’d like to build.</p>
+          <a class="pf-contact" target="_blank" rel="noopener">Message me on LinkedIn <span aria-hidden="true">↗</span></a>
+        </div>
+        <canvas class="pf-knot" width="1200" height="1000" aria-hidden="true"></canvas>
+      </div>
+      <div class="pf-directory">
+        <nav aria-label="Explore">
+          <h3>Explore</h3>
+          <a href="#pf-home">Home</a>
+          <a href="#pf-work">Work</a>
+          <a href="#pf-ai">AI lab</a>
+        </nav>
+        <nav class="pf-featured" aria-label="Featured projects">
+          <h3>Projects</h3>
+        </nav>
+        <nav class="pf-social" aria-label="Social profiles">
+          <h3>Connect</h3>
+          <a href="https://github.com/lithiraMalkith" target="_blank" rel="noopener">GitHub ↗</a>
+          <a href="https://www.linkedin.com/in/lithira-gunasekara2001" target="_blank" rel="noopener">LinkedIn ↗</a>
+        </nav>
+        <div class="pf-bio">
+          <strong>Lithira<span class="pf-punctuation">.</span></strong>
+          <p>I build interactive websites with React, Three.js and GSAP.</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+</main>
+
+<script src="./vendor/gsap.min.js"></script>
+<script src="./vendor/ScrollTrigger.min.js"></script>
+<script>
+(() => {
+  const root = document.getElementById('portfolio-preview');
+  const story = root.querySelector('.pf-story');
+  const hero = root.querySelector('.pf-hero');
+  const footer = root.querySelector('.pf-footer');
+  const scene = root.querySelector('.pf-scene');
+  const copy = root.querySelector('.pf-copy');
+  const tech = root.querySelector('.pf-tech');
+  const field = root.querySelector('.pf-field');
+  const lightMote = field.querySelector('.pf-light');
+  const particleCanvas = field.querySelector('.pf-particle-canvas');
+  const gl = particleCanvas.getContext('webgl2', { alpha: true, antialias: false, depth: false, stencil: false });
+  const canvas = field.querySelector('.pf-canvas');
+  const ctx = canvas.getContext('2d');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const { gsap, ScrollTrigger } = window;
+  if (gsap && ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
+  let guided = false;
+  const theme = getComputedStyle(root);
+  const spark = theme.getPropertyValue('--spark').trim();
+  const shard = theme.getPropertyValue('--shard').trim();
+  const count = gl ? 36000 : 6900;
+  const names = ['Portrait', 'React', 'Tailwind CSS', 'Three.js', 'Selected work', 'AI lab', 'About'];
+  const techSummaries = [
+    'I build reusable components that keep forms, menus, and live data in sync.',
+    'I design responsive layouts that adapt from phones to desktops.',
+    'I bring 3D scenes to life with particles, camera movement, and touch controls.',
+  ];
+  const portraitEnd = .015;
+  const introSpan = .55;
+  const lightRise = .54;
+  const lightFade = .66;
+  const logoSteps = techSummaries.length + 1;
+  const lights = [
+    { id: 'bottom', layer: field.querySelector('.pf-sun-bottom'), start: .47, end: .735 },
+    { id: 'top', layer: field.querySelector('.pf-sun-top'), start: .735, end: 1 },
+  ];
+  const stops = [
+    ...Array.from({ length: logoSteps }, (_, i) => introSpan * i / logoSteps),
+    ...lights.map(({ start, end }) => start + (end - start) * (lightRise + lightFade) / 2),
+    1,
+  ];
+  const logoSlots = new Float32Array(techSummaries.length * 3);
+  const chapters = techSummaries.map((summary, i) => {
+    const article = document.createElement('article');
+    article.innerHTML = '<div class="pf-logo-slot" aria-hidden="true"></div><div><h2><span></span><span class="pf-punctuation">.</span></h2><p></p></div>';
+    const title = article.querySelector('h2');
+    const text = article.querySelector('p');
+    title.firstChild.textContent = names[i + 1];
+    text.textContent = summary;
+    tech.append(article);
+    return { article, title, text, slot: article.firstChild };
+  });
+  const pages = root.querySelector('.pf-pages');
+  const work = pages.querySelector('.pf-work');
+  const lab = pages.querySelector('.pf-lab');
+  const particleDemo = {
+    title: 'Particle study',
+    description: 'Compare a recorded animation with live WebGL particles. Scrub both versions together and change the particle density.',
+    url: './particle-rendering-comparison.html',
+  };
+  const macbook = {
+    title: 'MacBook Pro',
+    description: 'I used React Three Fiber and GSAP to rotate a 3D MacBook and reveal its features as you scroll.',
+    url: 'https://apple-mac-book-clone.vercel.app/',
+    source: 'https://github.com/lithiraMalkith/Apple-MacBook-Clone',
+  };
+  const social = footer.querySelector('.pf-social');
+  const github = { title: 'All repositories', url: social.querySelector('a').href };
+  footer.querySelector('.pf-contact').href = social.querySelector('a[href*="linkedin.com"]').href;
+  // Project links, previews and assistant responses use the same catalog.
+  function hosted(title, repo, slug, description) {
+    return {
+      title, description, source: github.url + '/' + repo,
+      url: 'https://' + slug + '.vercel.app/', image: './projects/' + slug + '.webp',
+    };
+  }
+  const projects = [
+    macbook,
+    hosted('SignSpeak', 'Sign-Detector', 'sign-detector-tawny',
+      'An audio-to-sign-language interface that pairs speech transcription with a 3D signing avatar.'),
+    hosted('Ceylon Wall Decor', 'WallDecor', 'wall-decor-nu',
+      'A storefront for hand-sculpted Sri Lankan wall art, with a draggable gallery and a custom design studio.'),
+    hosted('PulseTix', 'PulseTix', 'pulse-tix',
+      'An event discovery site for exploring concerts and festivals by artist, venue and date.'),
+    hosted('Verdant Estates', 'Verdant', 'verdant-beryl',
+      'A real estate site where visitors can explore homes, browse property listings and reach an agent.'),
+    hosted('Creamy Heaven', 'Creamy-Heaven', 'creamy-heaven',
+      'A bakery storefront for exploring handmade cakes, browsing desserts and requesting custom orders.'),
+    hosted('Venue Reserve', 'VenueReserve', 'venue-reserve',
+      'A venue finder that puts location, guest capacity and daily rates together for event planners.'),
+    hosted('Lola Studio', 'LolaStudio', 'lola-studio',
+      'A collection of handcrafted home décor from Negombo, with a shop and stories about the artisans.'),
+    hosted('SSL Sign Renderer', 'SSL-Transformer', 'ssl-transformer',
+      'A prototype for visualizing Sinhala speech as Sri Lankan Sign Language. Translation requires a connected backend.'),
+    particleDemo,
+  ];
+  let scrollProgress = 0;
+  let playhead = 0;
+  let particleOpacity = 1;
+  let stageIndex = 0;
+  let transition;
+  let wheelObserver;
+  let pointRenderer;
+  let artVisible = true;
+  let idle;
+  let gesture = null;
+  let scenePointer = null;
+  let lightTarget = null;
+  const logoLight = { x: 0, y: 0, strength: 0 };
+  let portraitAngle = null;
+  const portraitFrame = { x: -130, y: -120, yaw: -.05, pitch: .08, phase: 0, reveal: 0 };
+  let size = { width: 0, height: 0, centerY: 0, zoom: 1, ratio: 1 };
+
+  function randomFactory(seed) {
+    return () => {
+      seed = (1664525 * seed + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+  }
+
+  function sample(draw, seed, density = .3) {
+    const mask = document.createElement('canvas');
+    mask.width = mask.height = 400;
+    const brush = mask.getContext('2d', { willReadFrequently: true });
+    brush.fillStyle = brush.strokeStyle = '#fff';
+    draw(brush);
+    const { data } = brush.getImageData(0, 0, 400, 400);
+    const random = randomFactory(seed);
+    const points = [];
+    const alpha = (column, row) => data[(row * 400 + column) * 4 + 3];
+    while (points.length < count) {
+      const x = 10 + Math.floor(random() * 380);
+      const y = 10 + Math.floor(random() * 380);
+      if (alpha(x, y) < 150) continue;
+      const left = alpha(x - 5, y);
+      const right = alpha(x + 5, y);
+      const top = alpha(x, y - 5);
+      const bottom = alpha(x, y + 5);
+      const edge = !left || !right || !top || !bottom;
+      if (!edge && random() < .62) continue;
+      // Feather a few points past the edge, keeping the center of each stroke sharp.
+      const feather = random() < .10;
+      const scatter = feather ? 12 : 1.5;
+      const light = edge ? .6 + random() * .4 : .27 + random() * .54;
+      points.push({
+        x: x - 200 + (random() - .5) * scatter, y: y - 200 + (random() - .5) * scatter,
+        light: random() < density ? light * (feather ? .55 : 1) : 0,
+      });
+    }
+    return points;
+  }
+
+  const clamp = value => Math.min(1, Math.max(0, value));
+  const smooth = value => value * value * (3 - 2 * value);
+
+  // Each section gives height, half-width, front, back and the depth of the widest point.
+  // The front photo sets the widths. The profile sets the forehead, jaw and rear silhouette.
+  const headSections = [
+    [-158,  4,   6,  -9,   0], [-149, 40,  43, -53,  -5],
+    [-134, 52,  59, -71,  -6], [-113, 57,  70, -79,  -5],
+    [ -96, 57,  72, -82,  -4], [ -77, 57,  73, -81,  -3],
+    [ -58, 56,  73, -76,  -3], [ -42, 54,  72, -68,   0],
+    [ -27, 51,  70, -60,   5], [ -14, 47,  68, -41,  14],
+    [  -3, 40,  65, -11,  24], [   7, 30,  61,  14,  36],
+    [  14, 18,  57,  33,  45], [  18,  3,  51,  48,  49],
+  ];
+  const torsoSections = [
+    [ 14, 48,  42,  -60, -10], [ 32, 49,  44, -61, -9],
+    [ 43, 60,  50,  -69,  -8], [ 56, 94,  59, -78, -7],
+    [ 72,139,  71,  -86,  -5], [ 87,165,  82, -93, -3],
+    [109,178,  93, -100,  -2], [145,184, 102,-104,  0],
+    [181,188, 106, -106,   0],
+  ];
+
+  function sectionAt(rows, y) {
+    let i = 0;
+    while (i < rows.length - 2 && y > rows[i + 1][0]) i++;
+    const a = rows[Math.max(0, i - 1)];
+    const b = rows[i];
+    const c = rows[i + 1];
+    const d = rows[Math.min(rows.length - 1, i + 2)];
+    const span = c[0] - b[0];
+    const t = clamp((y - b[0]) / span);
+    function interpolate(k) {
+      const slopeIn = (c[k] - a[k]) * span / (c[0] - a[0]);
+      const slopeOut = (d[k] - b[k]) * span / (d[0] - b[0]);
+      return b[k] + smooth(t) * (c[k] - b[k]) + t * (1 - t) * ((1 - t) * slopeIn - t * slopeOut);
+    }
+    return { width: interpolate(1), front: interpolate(2), back: interpolate(3), center: interpolate(4) };
+  }
+
+  const bell = t => Math.exp(-t * t);
+
+  function buildPortrait() {
+    const random = randomFactory(4312);
+    const points = [];
+    const spread = () => random() + random() + random() - 1.5;
+    const until = fraction => Math.round(fraction * count);
+
+    // Model coordinates are across the face, down the face and toward the viewer.
+    function add(u, y, forward, light, scatter, freedom = .32, center = 0) {
+      points.push({
+        x: -forward + scatter * spread(), y: y + scatter * spread(),
+        depth: u + scatter * spread(), center: -center, light, freedom,
+        turn: 1 - smooth(clamp((y - 5) / 50)), grain: random(), seed: random(),
+      });
+    }
+
+    // The rolled collar sits outside the neck and dips over the chest.
+    const collarTop = angle => 4 + 17 * Math.cos(angle) + 1.6 * Math.sin(3 * angle + .4);
+    while (points.length < until(.02)) {
+      const angle = random() * 2 * Math.PI;
+      const y = -32 + random() * 59;
+      if (y > collarTop(angle) + 3) continue;
+      add(42 * Math.sin(angle), y, -10 + 45 * Math.cos(angle), .34, 1.3, 1, -10);
+    }
+    while (points.length < until(.106)) {
+      const angle = random() * 2 * Math.PI;
+      const cosine = Math.cos(angle);
+      const edge = random() < .30;
+      const t = edge ? Math.round(random()) : random();
+      const rib = Math.cos(angle * 66 + .6 * Math.sin(4 * t + angle));
+      const roll = 2.5 * Math.sin(Math.PI * t) + 1.5 * Math.cos(2 * angle + .7);
+      const radius = 52 + roll + 2 * t + rib * .8;
+      const y = collarTop(angle) + 31 * t + 1.8 * Math.sin(2 * angle) * t;
+      const light = edge ? .95 : .46 + .29 * rib;
+      add(radius * Math.sin(angle), y, -8 + (radius + 3) * cosine, light, 1.1, .57, -8);
+    }
+
+    // Shape the fabric and the raised cables together, keeping the collar fixed.
+    function addKnit(across, y, forward, light, scatter, freedom, center) {
+      const shoulder = smooth(clamp((y - 43) / 45));
+      const length = clamp((y - 72) / (181 - 72));
+      const drop = y + 39 * length * length;
+      const dissolve = smooth(clamp((drop - 166) / 54));
+      const loose = dissolve * dissolve;
+      add(across * (1 + .06 * shoulder), drop + 16 * loose, forward, light * (1 - .7 * loose),
+        scatter + 46 * loose, freedom + 5 * loose, center);
+    }
+
+    // Let the knit hang from the shoulders with broad folds and room through the chest.
+    while (points.length < until(.29)) {
+      const y = 14 + 167 * random();
+      const { width, front, back, center } = sectionAt(torsoSections, y);
+      if (random() * 186 > width) continue;
+      const angle = random() * 2 * Math.PI;
+      const cosine = Math.cos(angle);
+      if (y < collarTop(angle) + 27) continue;
+      const across = width * Math.sin(angle);
+      const drape = smooth(clamp((y - 48) / 57));
+      const fold = Math.sin(11 * angle + .036 * y) + .54 * Math.sin(18 * angle - .019 * y);
+      const fabric = across + 2.3 * fold * drape;
+      // Paired strands cross along each raised cable between narrow, straight ribs.
+      const column = Math.round(fabric / 23);
+      const offset = Math.abs(fabric - column * 23);
+      const twist = 4.4 * Math.abs(Math.sin(y * .128 + column * .87));
+      const cable = bell((offset - twist) / 1.65);
+      const rib = bell((offset - 9) / 1.1);
+      const texture = cable + .53 * rib;
+      const radius = (cosine > 0 ? front - center : center - back) + 3.7 * fold * drape + 2 * texture;
+      const light = .39 + .10 * fold + .46 * texture;
+      addKnit(across, y, center + cosine * radius, light, 1.15, 1, center);
+    }
+
+    // Wind two strands over and under each other down the front of the sweater.
+    while (points.length < until(.361)) {
+      const column = Math.floor(random() * 13) - 6;
+      const y = 48 + 133 * random();
+      const { width, center, front } = sectionAt(torsoSections, y);
+      const twist = y * .128 + column * .87 + (random() < .5 ? 0 : Math.PI);
+      const across = column * 23 + 4.4 * Math.sin(twist);
+      if (Math.abs(across) > width * .94) continue;
+      const cosine = Math.sqrt(1 - (across / width) ** 2);
+      const over = Math.cos(twist);
+      const forward = center + cosine * (front - center + 2.4 + 2 * over);
+      addKnit(across, y, forward, .69 + .22 * over, 1.55, .62, center);
+    }
+
+    while (points.length < until(.67)) {
+      const y = -155 + random() * 173;
+      const section = sectionAt(headSections, y);
+      if (random() * 58 > section.width) continue;
+      const angle = Math.PI * 2 * random();
+      // Taper below the cheekbones, then turn inward at the jaw corners.
+      // Shape the sampled points so the hair and glasses keep their exact distribution.
+      const jaw = smooth(clamp((y + 50) / 34));
+      const chin = smooth(clamp((y + 15) / 24));
+      const u = section.width * (1 - .065 * jaw - .19 * chin) * Math.sin(angle);
+      const cosine = Math.cos(angle);
+      const radius = cosine > 0 ? section.front - section.center : section.center - section.back;
+      const center = section.center + 5 * chin;
+      const forward = center + radius * cosine * (1 + .16 * jaw * (1 - cosine * cosine));
+      // The short hair follows a low arc from the temples around to the nape.
+      const fadeLine = -87 + 48 * smooth(clamp(-cosine)) - 36 * Math.max(0, cosine);
+      const fade = smooth(clamp((fadeLine - y + 5) / 24));
+      const temple = 1 - smooth(clamp((cosine - .16) / .5));
+      const taper = temple * bell((y - fadeLine) / 9);
+      const jawEdge = jaw * bell(cosine / .34);
+      const light = .41 + .4 * fade + .46 * jawEdge;
+      add(u, y, forward, light * (1 - .67 * taper), .85, 1, center);
+    }
+
+    // Follow the scalp with overlapping waves and a low drop fade.
+    const hairStart = points.length;
+    const hairCount = until(.868) - hairStart;
+    const locks = 102;
+    for (let lock = 0; lock < locks; lock++) {
+      const azimuth = lock * 2.399963;
+      const front = Math.cos(azimuth);
+      const fringe = Math.max(0, front);
+      const drop = Math.max(0, -front);
+      const base = -104 - 11 * fringe + 42 * smooth(drop) + 5 * Math.sin(azimuth * 7) + spread() * 5;
+      const lift = 5 * random() + 3 * Math.sin(azimuth * 4);
+      const wave = 2 * Math.PI * random();
+      const length = .45 + .63 * random();
+      const samples = Math.floor((lock + 1) * hairCount / locks) - Math.floor(lock * hairCount / locks);
+      for (let j = 0; j < samples; j++) {
+        const t = (j + random()) / samples;
+        const bend = Math.sin(Math.PI * t);
+        const a = azimuth + .24 * Math.sin(4.5 * t + wave) * bend + .18 * t;
+        const rise = Math.sin(t * Math.PI * .5 * length);
+        const y = base + (-170 - lift - base) * rise + (4 + 3 * fringe) * Math.sin(8 * t + wave) * bend;
+        const section = sectionAt(headSections, Math.max(-157, y + 20 * rise));
+        const volume = (2 + 8 * bend + 2 * Math.sin(wave + 10 * t)) * (1 - .65 * drop);
+        const u = Math.sin(a) * (section.width + volume) + 7 * rise;
+        const radius = Math.cos(a) > 0 ? section.front - section.center : section.center - section.back;
+        const forward = section.center + Math.cos(a) * (radius + volume + fringe * 7 * bend);
+        add(u, y, forward, .52 + .44 * Math.sin(wave + 5 * t) ** 2, 2.3, .68, section.center);
+      }
+    }
+
+    // Tighter spacing and less drift keep the curls and glasses defined.
+    function strand(amount, light, scatter, a, b, c, d) {
+      const samples = until(amount);
+      for (let i = 0; i < samples; i++) {
+        const t = (i + random()) / samples;
+        const s = 1 - t;
+        const axis = k => a[k] * s ** 3 + 3 * b[k] * t * s * s + 3 * c[k] * s * t * t + d[k] * t ** 3;
+        add(axis(0), axis(1), axis(2), light, scatter);
+      }
+    }
+    // Offset the curled ends so the fuller fringe breaks the forehead silhouette.
+    for (let i = 0; i < 12; i++) {
+      const u = -47 + i * 8.3;
+      const offset = 15 * Math.sin(i * 1.9);
+      const tip = -114 + 5 * Math.sin(i * 1.35);
+      const front = 74 - .011 * u * u;
+      strand(.0027, .76 + .31 * random(), 3.8,
+        [u + 12, -156 + offset * .53, front - 32], [u + 24, -139 + offset, front + 16],
+        [u - 11, tip - 2, front + 11], [u + offset * .25, tip, front]);
+    }
+    for (const sign of [-1, 1]) {
+      function detail(amount, light, scatter, ...control) {
+        strand(amount, light, scatter, ...control.map(([u,y,z]) => [sign * u, y, z]));
+      }
+      // Rounded rectangular rims, brow bar and slim metal temples.
+      const inner = [7, -84, 87];
+      const hinge = [57, -85, 74];
+      const bottom = [31, -55, 81];
+      detail(.009, 1.84, 1.24, inner, [7,-101,88], [56,-99,78], hinge);
+      detail(.007, 1.38, 1.05, hinge, [57,-64,73], [51,-54,77], bottom);
+      detail(.006, 1.34, 1, bottom, [14,-55,83], [8,-67,84], inner);
+      detail(.005, 1.26, .8, hinge, [62,-87,51], [63,-90,20], [56,-84,-1]);
+
+      // A soft outer rim and one short fold beneath each glasses arm.
+      detail(.005, .72, 1.85, [55,-78,12], [62,-91,10], [69,-83,-7], [65,-64,-4]);
+      detail(.004, .61, 1.9, [65,-64,-4], [63,-49,-2], [58,-40,10], [53,-48,11]);
+      detail(.0025, .4, 1.65, [58,-73,8], [62,-80,1], [63,-65,-2], [57,-58,6]);
+    }
+    strand(.004, 1.78, 1.12, [-24,-96,85], [-10,-96,88], [10,-96,88], [24,-96,85]);
+    strand(.002, 1.38, .9, [-8,-83,87], [-6,-86,89], [6,-86,89], [8,-83,87]);
+
+    while (points.length < count) {
+      const anchor = points[Math.floor(random() * hairStart)];
+      add(anchor.depth, anchor.y, -anchor.x, .24, 12 + random() * 31, 7, -anchor.center);
+    }
+    return points;
+  }
+
+  function updatePortraitFrame(phase, elapsed) {
+    const light = lightTarget ?? {
+      x: -130 * Math.cos(phase), y: -65 - 87 * Math.sin(phase * 2 + .68),
+    };
+    const ease = 1 - Math.exp(-elapsed / 130);
+    portraitFrame.x += (light.x - portraitFrame.x) * ease;
+    portraitFrame.y += (light.y - portraitFrame.y) * ease;
+    if (portraitAngle === null && !gesture) {
+      const facingFront = smooth(clamp((portraitFrame.reveal - .52) / .48));
+      const look = Math.PI / 2 + .28 * Math.tanh(light.x / 120);
+      portraitFrame.yaw += (look * facingFront - portraitFrame.yaw) * ease;
+    }
+    portraitFrame.pitch += (-.085 * Math.tanh((light.y + 55) / 105) - portraitFrame.pitch) * ease;
+    portraitFrame.phase = phase;
+    portraitFrame.reveal = Math.min(1, portraitFrame.reveal + elapsed / 2150);
+  }
+
+  const portrait = buildPortrait();
+
+  function posePortrait(point) {
+    const { x, y, depth, grain, turn, seed, freedom } = point;
+    const { yaw, pitch, phase, reveal } = portraitFrame;
+    const angle = yaw;
+    const tilt = pitch * turn;
+    const z = depth * Math.cos(angle) - x * Math.sin(angle);
+    const scale = 1 + (z * Math.cos(tilt) + (y + 42) * Math.sin(tilt)) / 1450;
+    const shimmer = 4 * phase + 47 * seed;
+    const wave = phase * 2 + y * .048 + x * .013;
+    let px = (x * Math.cos(angle) + depth * Math.sin(angle)) * scale + freedom * (.69 * Math.sin(wave) + .38 * Math.sin(shimmer));
+    let py = ((y + 42) * Math.cos(tilt) - z * Math.sin(tilt) - 42) * scale + freedom * (.69 * Math.cos(wave + x * .043) + .38 * Math.cos(shimmer + grain * 7));
+    const beam = Math.exp(-(((portraitFrame.x - px) / 62) ** 2 + ((portraitFrame.y - py) / 69) ** 2));
+    let light = point.light * (.22 + 1.4 * grain ** 2) * (.79 + .21 * Math.sin(shimmer + 2 * Math.cos(wave))) * (1 + 2.3 * beam);
+    const facing = z + point.center * Math.sin(angle);
+    const visibility = smooth(clamp((facing + 12) / 24));
+    light *= freedom < 1 ? 1.55 * visibility : (.09 + visibility) * (1 + 1.25 * Math.exp(-Math.abs(facing) / 17));
+    if (reveal < 1) {
+      const release = smooth(clamp((reveal - .56 * seed) / .44));
+      const theta = seed * Math.PI * 2 - 1.57 + 1.3 * reveal - .7 * release;
+      const arc = 4 * release * (1 - release);
+      const rx = Math.cos(theta) * 42;
+      const ry = Math.sin(theta) * 42;
+      px = rx + (px - rx) * release + arc * (Math.sin(grain * 52) * (6 + 27 * grain) - ry * .65);
+      py = ry - 23 + (py - ry + 23) * release + arc * (Math.cos(seed * 133) * (6 + 27 * grain) + rx * .65);
+      light = (.08 + .34 * smooth(clamp(release / .08))) * (1 - release) + light * release;
+    }
+    return { x: px, y: py, light: Math.min(1, light) };
+  }
+
+  const waves = new Path2D('M8 119 C26 45 69 11 137 11 C192 11 219 41 247 70 C266 90 284 107 309 109 C337 112 363 96 385 65 C367 139 324 173 256 173 C201 173 174 143 146 114 C127 94 109 77 84 75 C56 72 30 88 8 119 Z');
+  const cloud = [
+    portrait,
+    sample(brush => {
+      brush.lineWidth = 9;
+      for (const angle of [0, Math.PI / 3, -Math.PI / 3]) {
+        brush.beginPath();
+        brush.ellipse(200, 200, 139, 51, angle, 0, Math.PI * 2);
+        brush.stroke();
+      }
+      brush.beginPath();
+      brush.arc(200, 200, 18, 0, Math.PI * 2);
+      brush.fill();
+    }, 1917),
+    sample(brush => {
+      brush.translate(64, 100);
+      brush.scale(.59, .59);
+      brush.fill(waves);
+      brush.translate(75, 158);
+      brush.fill(waves);
+    }, 3395, .4),
+    sample(brush => {
+      brush.lineWidth = 7;
+      brush.lineJoin = 'round';
+      brush.stroke(new Path2D('M72 88 L335 129 L168 325 Z M72 88 L205 108 L119 207 Z M205 108 L253 225 L119 207 Z M205 108 L335 129 L253 225 Z M119 207 L253 225 L168 325 Z M119 207 L164 156 L184 213 Z M205 108 L164 156 L229 164 Z M184 213 L253 225 L207 272 Z'));
+    }, 7163),
+  ].map(points => points.slice().sort((a, b) => Math.floor(a.x / 13) - Math.floor(b.x / 13) || a.y - b.y));
+
+  // Stable destinations keep the two halves continuous, even when reversing mid-flight.
+  const randomField = randomFactory(2681);
+  const scatterField = new Float32Array(count * 3);
+  for (let i = 0; i < scatterField.length; i += 3) {
+    scatterField[i] = randomField() * 2 - 1;
+    scatterField[i + 1] = randomField() * 2 - 1;
+    scatterField[i + 2] = randomField();
+  }
+
+  function draw(points, portraitWeight = 0, logoWeight = 0) {
+    const { width, height, centerY, zoom, ratio } = size;
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    ctx.translate(width / 2, centerY);
+    ctx.scale(zoom, zoom);
+    const stride = points.length > 10000 ? 7 : 1;
+    for (let index = 0; index < points.length; index += stride) {
+      const { x, y, light, shine = 0, depthScale = 1 } = points[index];
+      if (light <= .002) continue;
+      const dot = (index % 53 === 0 ? .88 : .34 + (index % 11) * .027) * (1 + .65 * portraitWeight + .28 * logoWeight + .55 * shine) * depthScale;
+      ctx.beginPath();
+      const tint = cloud[0][index].grain < .74 - .39 * shine ? shard : spark;
+      ctx.fillStyle = `rgba(${tint}, ${Math.min(1, light * (1 + .42 * portraitWeight))})`;
+      ctx.arc(x, y, dot, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function morphAt(progress) {
+    // Switch targets only at full dispersion, so two logos never share the screen.
+    if (progress < .1) return { index: 0, scatter: clamp((progress - portraitEnd) / (.1 - portraitEnd)) };
+    const index = Math.max(1, Math.min(techSummaries.length, Math.round(progress * logoSteps)));
+    const center = index / logoSteps;
+    const start = index === 1 ? .1 : center - .125;
+    const end = index === 3 ? .89 : center + .125;
+    const approach = (center - .04 - progress) / (center - .04 - start);
+    const departure = (progress - center - .045) / (end - center - .045);
+    return { index, scatter: clamp(Math.max(approach, departure)) };
+  }
+
+  function particlesAt({ index, scatter }, logoWeight) {
+    const phase = portraitFrame.phase;
+    return cloud[index].map((point, number) => {
+      let { x, y, light } = index === 0 ? posePortrait(point) : point;
+      if (index > 0) {
+        const slot = (index - 1) * 3;
+        x = logoSlots[slot] + x * logoSlots[slot + 2];
+        y = logoSlots[slot + 1] + y * logoSlots[slot + 2];
+      }
+      const { seed, grain } = cloud[0][number];
+      let depthScale = 1;
+      const dust = number % 4 === 0;
+      if (scatter > 0 || dust) {
+        const k = number * 3;
+        const depth = scatterField[k + 2];
+        const delay = .24 * seed;
+        const flight = dust ? 1 : smooth(clamp((scatter - delay) / (1 - delay)));
+        const perspective = .76 + .45 * depth;
+        const u = scatterField[k] * perspective + .045 * Math.sin(phase + seed * 17);
+        const v = scatterField[k + 1] * perspective + .045 * Math.cos(phase + grain * 21);
+        const dx = u * size.width / (2 * size.zoom) - x;
+        const dy = (v + .12) * size.height / (2 * size.zoom) - y;
+        const arc = flight * (1 - flight) * (grain - .5) * 1.45;
+        x += dx * flight - dy * arc;
+        y += dy * flight + dx * arc;
+        const fade = smooth(clamp((1.08 - Math.max(Math.abs(u), Math.abs(v))) / .14));
+        light += ((.07 + .76 * depth ** 4) * fade - light) * flight;
+        depthScale += flight * (depth ** 6 * 1.5 - .22);
+      }
+      if (!logoWeight || !light) return { x, y, light };
+
+      // The same fine drift and moving highlight as the WebGL pass.
+      const wave = 2 * phase + .048 * y + .013 * x;
+      const shimmer = 4 * phase + 47 * seed;
+      x += logoWeight * (.69 * Math.sin(wave) + .38 * Math.sin(shimmer));
+      y += logoWeight * (.69 * Math.cos(wave + x * .043) + .38 * Math.cos(shimmer + grain * 7));
+      const shine = logoWeight * logoLight.strength * bell((logoLight.x - x) / 53) * bell((logoLight.y - y) / 53);
+      const flicker = .8 + .2 * Math.sin(shimmer + 2 * Math.cos(wave));
+      light *= 1 + logoWeight * ((.48 + .92 * grain) * flicker - 1);
+      return { x, y, light: Math.min(1, light * (1 + 2.5 * shine)), shine, depthScale };
+    });
+  }
+
+  function useProgram(gl, vertex, fragment) {
+    function compile(type, code) {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, code);
+      gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+      return shader;
+    }
+    const program = gl.createProgram();
+    const shaders = [compile(gl.VERTEX_SHADER, vertex), compile(gl.FRAGMENT_SHADER, fragment)];
+    for (const shader of shaders) gl.attachShader(program, shader);
+    gl.linkProgram(program);
+    for (const shader of shaders) gl.deleteShader(shader);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+    gl.useProgram(program);
+    return program;
+  }
+
+  // A small cyan source at the edge spreads into a long, softly dithered gradient.
+  function paintSunlight() {
+    const width = 1152, height = 720;
+    const random = randomFactory(897);
+
+    const [bottom, top] = lights.map(({ layer }) => {
+      layer.width = width;
+      layer.height = height;
+      return layer.getContext('2d');
+    });
+    const image = bottom.createImageData(width, height);
+    const data = image.data;
+    for (let row = 0; row < height; row++) {
+      const y = 1 - (row + .5) / height;
+      for (let col = 0; col < width; col++) {
+        const x = (col + .5) / width - .5;
+        const halo = Math.exp(-Math.sqrt(38 * x * x + 9 * y * y)) * (1 - smooth(y));
+        const horizon = Math.exp(-Math.sqrt(60 * x * x + 640 * y * y));
+        const core = Math.exp(-Math.sqrt(3600 * x * x + 10000 * y * y));
+        const grain = (random() - .5) * 1.4;
+        const k = (row * width + col) * 4;
+        data[k] = 3 * halo + 4 * horizon + 92 * core + grain;
+        data[k + 1] = 38 * halo + 34 * horizon + 134 * core + grain;
+        data[k + 2] = 52 * halo + 42 * horizon + 135 * core + grain;
+        data[k + 3] = 255 * smooth(clamp((1 - y) * 5));
+      }
+    }
+    bottom.putImageData(image, 0, 0);
+    top.translate(width, height);
+    top.rotate(Math.PI);
+    top.drawImage(bottom.canvas, 0, 0);
+  }
+
+  // Project a trefoil onto the footer. The camera sees a hollow tube of fine particle strands.
+  function paintKnot() {
+    const canvas = footer.querySelector('.pf-knot');
+    const brush = canvas.getContext('2d');
+    const random = randomFactory(2519);
+    const tau = 2 * Math.PI;
+    const samples = 1080;
+    const rings = [];
+    for (let i = 0; i < samples; i++) {
+      const t = tau * i / samples;
+      const x = Math.sin(t) + 2 * Math.sin(2 * t);
+      const y = Math.cos(t) - 2 * Math.cos(2 * t);
+      const z = -Math.sin(3 * t);
+      const dx = Math.cos(t) + 4 * Math.cos(2 * t);
+      const dy = -Math.sin(t) + 4 * Math.sin(2 * t);
+      const dz = -3 * Math.cos(3 * t);
+      const length = Math.hypot(dx, dy);
+      rings.push({ t, x, y, z, nx: -dy / length, ny: dx / length, tilt: dz / Math.hypot(length, dz) });
+    }
+    brush.translate(593, 530);
+    brush.rotate(-.32);
+    brush.scale(1.09, 1);
+    // The far side is drawn first so crossings stay legible.
+    rings.sort((a, b) => a.z - b.z);
+    for (const {t, x, y, z, nx, ny, tilt} of rings) {
+      const near = .5 + .5 * z;
+      const radius = 82 + 14 * Math.sin(t * 4);
+      const scale = 111 + 9 * z;
+      brush.globalAlpha = .11;
+      brush.fillStyle = '#001320';
+      brush.beginPath();
+      brush.arc(scale * x, scale * y, radius * .9, 0, tau);
+      brush.fill();
+      for (let j = 0; j < 84; j++) {
+        const angle = tau * j / 84 + 4 * t;
+        const face = Math.sin(angle);
+        const side = Math.cos(angle);
+        const r = radius + 7 * Math.sin(6 * angle - 10 * t) + random() * 2;
+        const dust = j % 6 === 0 ? random() ** 3 : 0;
+        const px = scale * x + r * (nx * side + ny * tilt * face) + dust * (random() - .5) * 280;
+        const py = scale * y + r * (ny * side - nx * tilt * face) + dust * (random() - .5) * 280;
+        const gleam = (.5 + .5 * Math.sin(3 * angle - 8 * t)) ** 4;
+        const light = (.26 + .74 * near) * (.36 + .64 * Math.max(0, face)) * (.45 + .55 * gleam);
+        const dot = (j % 11 === 0 ? 2.5 : 1.4) + random() * 1.7;
+        brush.globalAlpha = Math.min(1, light * (1 + random()) + dust * random() * .48);
+        brush.fillStyle = gleam > .75 || random() < .1 ? '#e3fcff' : near > .38 ? '#27daff' : '#178acc';
+        brush.fillRect(px, py, dot, dot);
+      }
+    }
+    brush.resetTransform();
+    brush.globalCompositeOperation = 'screen';
+    brush.globalAlpha = .7;
+    brush.filter = 'blur(12px)';
+    brush.drawImage(canvas, 0, 0);
+  }
+
+  function revealLight(layer, progress) {
+    const rise = smooth(clamp(progress / lightRise));
+    const fade = smooth(clamp((progress - lightFade) / (1 - lightFade)));
+    const strength = rise * (1 - fade);
+    layer.style.opacity = strength;
+    layer.style.transform = 'scaleY(' + (.35 + .65 * rise) + ')';
+    const first = layer === lights[0].layer;
+    const page = first ? work : lab;
+    // The first page starts exactly where the particle fade finishes, in either direction.
+    const revealStart = first ? .25 : .12;
+    const enter = smooth(clamp((progress - revealStart) / (first ? .24 : .29)));
+    const leave = first ? smooth(clamp((progress - .79) / .18)) : smooth(clamp((progress - .65) / .23));
+    const visibility = enter * (1 - leave);
+    page.style.setProperty('--reveal', visibility);
+    page.inert = guided && visibility < .2;
+    if (!first) {
+      const about = guided ? smooth(clamp((progress - .79) / .21)) : 1;
+      footer.style.opacity = about;
+      footer.style.transform = 'translateY(' + (28 * (1 - about)) + 'px)';
+      footer.inert = about < .5;
+    }
+    if (first) {
+      seekMovie(reduce.matches ? 1 : smooth(clamp((progress - revealStart) / (.58 - revealStart))));
+      particleOpacity = 1 - smooth(clamp(progress / revealStart));
+      field.style.setProperty('--particle-opacity', particleOpacity);
+    }
+  }
+
+  function createPointRenderer() {
+    const vertex = `#version 300 es
+      precision highp float;
+      precision highp int;
+      layout(location=0) in vec3 portrait;
+      layout(location=1) in vec3 react;
+      layout(location=2) in vec3 tailwind;
+      layout(location=3) in vec3 wireframe;
+      layout(location=5) in vec2 surface;
+      layout(location=6) in vec4 portraitStyle;
+      layout(location=7) in vec3 fieldPoint;
+      uniform vec2 viewport;
+      uniform float scale;
+      uniform int stage;
+      uniform vec3 logoSlots[3];
+      uniform float scatterAmount;
+      uniform vec3 logoLight;
+      uniform vec2 portraitLight;
+      uniform vec3 portraitMotion;
+      uniform float reveal;
+      out float glow;
+      out float cyan;
+      out float opacity;
+      out float pointRadius;
+      out float stampSize;
+
+      vec3 litPortrait() {
+        float seed = portraitStyle.x;
+        float grain = portraitStyle.y;
+        float freedom = portraitStyle.z;
+        float head = portraitStyle.w;
+        float yaw = portraitMotion.x;
+        float pitch = portraitMotion.y * head;
+        float phase = portraitMotion.z;
+        vec3 p = portrait - vec3(0.0, -42.0, 0.0);
+        p.xz = mat2(cos(yaw), -sin(yaw), sin(yaw), cos(yaw)) * p.xz;
+        float facing = p.z + surface.y * sin(yaw);
+        float visibility = smoothstep(-12.0, 12.0, facing);
+        float rim = 1.0 + 1.25 * exp(-abs(facing) / 17.0);
+        p.yz = mat2(cos(pitch), sin(pitch), -sin(pitch), cos(pitch)) * p.yz;
+        p.y -= 42.0;
+        p.xy *= 1.0 + p.z / 1450.0;
+        float wave = phase * 2.0 + p.y * .048 + .013 * p.x;
+        float shimmer = phase * 4.0 + seed * 47.0;
+        p.xy += freedom * (vec2(sin(wave), cos(wave + p.x * .043)) * .69
+            + vec2(sin(shimmer), cos(shimmer + grain * 7.0)) * .38);
+        vec2 offset = (portraitLight - p.xy) / vec2(62.0, 69.0);
+        float beam = exp(-dot(offset, offset));
+        float flicker = .79 + .21 * sin(shimmer + cos(wave) * 2.0);
+        float intensity = surface.x * (.22 + 1.4 * grain * grain) * flicker;
+        intensity *= freedom < 1.0 ? 1.55 * visibility : (.09 + visibility) * rim;
+        intensity *= 1.0 + 2.3 * beam;
+
+        // Each point leaves a different part of the rotating ring, then settles on the surface.
+        if (reveal < 1.0) {
+          float release = smoothstep(.56 * seed, .44 + .56 * seed, reveal);
+          float angle = seed * 6.2831853 - 1.57 + 1.3 * reveal - .7 * release;
+          vec2 ring = vec2(cos(angle), sin(angle)) * (42.0 + (grain - .5) * 1.1);
+          float arc = 4.0 * release * (1.0 - release);
+          vec2 scatter = vec2(sin(grain * 52.0), cos(seed * 133.0)) * (6.0 + 27.0 * grain);
+          p.xy = mix(ring - vec2(0.0, 23.0), p.xy, release) + arc * (scatter + vec2(-ring.y, ring.x) * .65);
+          intensity = mix(.038 + .34 * smoothstep(.0, .08, release), intensity, release);
+        }
+        return vec3(p.xy, min(1.0, intensity));
+      }
+
+      vec3 pose(int index) {
+        if (index == 0) return litPortrait();
+        vec3 slot = logoSlots[index - 1];
+        vec3 samplePoint = index == 1 ? react : (index == 2 ? tailwind : wireframe);
+        return vec3(slot.xy + samplePoint.xy * slot.z, samplePoint.z);
+      }
+
+      void main() {
+        vec3 point = pose(stage);
+        float seed = portraitStyle.x;
+        float grain = portraitStyle.y;
+        float flight = smoothstep(.24 * seed, 1.0, scatterAmount);
+        if (gl_VertexID % 4 == 0) flight = 1.0;
+        float depth = fieldPoint.z;
+        if (flight > 0.0) {
+          vec2 drift = vec2(sin(portraitMotion.z + seed * 17.0), cos(portraitMotion.z + grain * 21.0));
+          vec2 target = fieldPoint.xy * (.76 + .45 * depth) + .045 * drift;
+          vec2 delta = (target + vec2(0.0, .12)) * viewport / (2.0 * scale) - point.xy;
+          float arc = flight * (1.0 - flight) * (grain - .5) * 1.45;
+          point.xy += flight * delta + arc * vec2(-delta.y, delta.x);
+          float fade = 1.0 - smoothstep(.94, 1.08, max(abs(target.x), abs(target.y)));
+          point.z = mix(point.z, (.025 + .6 * pow(depth, 9.0)) * fade, flight);
+        }
+        float portraitWeight = stage == 0 ? 1.0 - flight : 0.0;
+        float logoWeight = 1.0 - portraitWeight;
+        float shine = 0.0;
+        if (logoWeight > 0.0 && point.z > 0.0) {
+          float phase = portraitMotion.z;
+          float wave = phase * 2.0 + point.y * .048 + point.x * .013;
+          float shimmer = phase * 4.0 + portraitStyle.x * 47.0;
+          point.xy += logoWeight * (vec2(sin(wave), cos(wave + point.x * .043)) * .69
+              + vec2(sin(shimmer), cos(shimmer + grain * 7.0)) * .38);
+          vec2 offset = (logoLight.xy - point.xy) / 53.0;
+          shine = logoWeight * logoLight.z * exp(-dot(offset, offset));
+          float flicker = .8 + .2 * sin(shimmer + 2.0 * cos(wave));
+          point.z *= mix(1.0, (.48 + .92 * grain) * flicker, logoWeight);
+          point.z = min(1.0, point.z * (1.0 + 2.5 * shine));
+        }
+
+        int id = gl_VertexID;
+        float portraitRadius = .23 + .28 * grain + (id % 31 == 0 ? .26 : .0);
+        float core = max(.48, scale * portraitRadius) * (.84 + .27 * point.z);
+        float logoRadius = max(.42, scale * (.235 + .24 * grain + (id % 37 == 0 ? .26 : .0)));
+        float dotRadius = mix(core, logoRadius * (1.0 + .52 * shine), logoWeight);
+        dotRadius *= 1.0 + flight * (1.55 * pow(depth, 12.0) - .18);
+        glow = smoothstep(.27, .94, point.z) + 1.25 * shine;
+        cyan = mix(.98, .02, smoothstep(.54, .91, grain));
+        if (surface.x > 1.0) cyan *= 1.0 - .65 * portraitWeight;
+        cyan *= 1.0 - .73 * shine;
+        pointRadius = dotRadius;
+        stampSize = pointRadius * (2.0 + 4.0 * glow) + 1.2;
+        opacity = point.z;
+        vec2 clip = vec2(point.x, -point.y) * (2.0 * scale / viewport) + vec2(0.0, .12);
+        gl_Position = vec4(opacity > .002 ? clip : vec2(4.0), 0.0, 1.0);
+        gl_PointSize = stampSize;
+      }`;
+
+    const fragment = `#version 300 es
+      precision highp float;
+      precision highp int;
+      in float glow;
+      in float cyan;
+      in float opacity;
+      in float pointRadius;
+      in float stampSize;
+      uniform vec3 whiteColor;
+      uniform vec3 accentColor;
+      out vec4 color;
+      void main() {
+        vec2 coordinate = gl_PointCoord - .5;
+        float distancePx = length(coordinate) * stampSize;
+        float sharpEdge = 1.0 - smoothstep(max(0.0, pointRadius - .42), pointRadius + .42, distancePx);
+        float coverage = min(1.0, pointRadius * 2.2);
+        float halo = .18 * glow * exp(-.54 * pow(distancePx / max(.45, pointRadius), 2.0));
+        vec4 dotColor = vec4(mix(whiteColor, accentColor, cyan), min(1.0, sharpEdge * coverage + halo) * opacity);
+        color = dotColor;
+      }`;
+
+    const program = useProgram(gl, vertex, fragment);
+    const geometry = gl.createVertexArray();
+    gl.bindVertexArray(geometry);
+
+    function upload(location, channels, data) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(location);
+      gl.vertexAttribPointer(location, channels, gl.FLOAT, false, 0, 0);
+    }
+
+    cloud.forEach((points, stage) => {
+      const data = new Float32Array(count * 3);
+      points.forEach(({ x, y, depth, light }, index) => {
+        data.set([x, y, stage === 0 ? depth : light], index * 3);
+      });
+      upload(stage, 3, data);
+    });
+    const surface = new Float32Array(count * 2);
+    const portraitStyle = new Float32Array(count * 4);
+    cloud[0].forEach(({ seed, grain, freedom, turn, light, center }, index) => {
+      surface.set([light, center], index * 2);
+      portraitStyle.set([seed, grain, freedom, turn], index * 4);
+    });
+    upload(5, 2, surface);
+    upload(6, 4, portraitStyle);
+    upload(7, 3, scatterField);
+
+    const uniforms = Object.fromEntries(['viewport', 'scale', 'stage', 'scatterAmount', 'logoLight', 'logoSlots',
+      'portraitLight', 'portraitMotion', 'reveal', 'whiteColor', 'accentColor']
+      .map(name => [name, gl.getUniformLocation(program, name)]));
+    gl.uniform3fv(uniforms.whiteColor, spark.split(',').map(channel => Number(channel) / 255));
+    gl.uniform3fv(uniforms.accentColor, shard.split(',').map(channel => Number(channel) / 255));
+    gl.enable(gl.BLEND);
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.clearColor(0, 0, 0, 0);
+
+    return ({ index, scatter }) => {
+      gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform2f(uniforms.viewport, gl.drawingBufferWidth, gl.drawingBufferHeight);
+      gl.uniform1f(uniforms.scale, size.zoom * size.ratio);
+      gl.uniform1i(uniforms.stage, index);
+      gl.uniform3fv(uniforms.logoSlots, logoSlots);
+      gl.uniform1f(uniforms.scatterAmount, scatter);
+      gl.uniform3f(uniforms.logoLight, logoLight.x, logoLight.y, logoLight.strength);
+      gl.uniform1f(uniforms.reveal, portraitFrame.reveal);
+      gl.uniform2f(uniforms.portraitLight, portraitFrame.x, portraitFrame.y);
+      gl.uniform3f(uniforms.portraitMotion, portraitFrame.yaw, portraitFrame.pitch, portraitFrame.phase);
+      gl.drawArrays(gl.POINTS, 0, count);
+    };
+  }
+
+  function drawIntro() {
+    if (particleOpacity === 0) return;
+    const morph = morphAt(playhead);
+    lightMote.hidden = !lightTarget || morph.index > 0 || morph.scatter > 0 || portraitFrame.reveal < 1;
+    if (!lightMote.hidden) {
+      lightMote.style.transform = `translate(-50%, -50%) translate(${portraitFrame.x * size.zoom}px, ${portraitFrame.y * size.zoom}px)`;
+    }
+    if (pointRenderer) pointRenderer(morph);
+    else {
+      const portraitWeight = morph.index === 0 ? 1 - smooth(morph.scatter) : 0;
+      const logoWeight = 1 - portraitWeight;
+      draw(particlesAt(morph, logoWeight), portraitWeight, logoWeight);
+    }
+  }
+
+  function stopIdleMotion() {
+    cancelAnimationFrame(idle);
+    idle = undefined;
+  }
+
+  function queueIdleMotion() {
+    stopIdleMotion();
+    if (reduce.matches || document.hidden || !artVisible) return;
+    // Keep one clock through the morphs, including when scrolling backwards.
+    let previous = performance.now();
+    const advance = now => {
+      const seconds = clamp((now - previous) / 1000);
+      previous = now;
+      const elapsed = Math.min(75, seconds * 1000);
+      const phase = (portraitFrame.phase + elapsed / 8300 * Math.PI * 2) % (Math.PI * 2);
+      if (playhead < .25) updatePortraitFrame(phase, elapsed);
+      else portraitFrame.phase = phase;
+
+      const ease = 1 - Math.exp(-elapsed / 80);
+      if (lightTarget) {
+        const follow = logoLight.strength < .01 ? 1 : ease;
+        logoLight.x += (lightTarget.x - logoLight.x) * follow;
+        logoLight.y += (lightTarget.y - logoLight.y) * follow;
+      }
+      logoLight.strength += ((lightTarget ? 1 : 0) - logoLight.strength) * ease;
+      drawIntro();
+      idle = requestAnimationFrame(advance);
+    };
+    idle = requestAnimationFrame(advance);
+  }
+
+  function refresh() {
+    particleCanvas.hidden = !pointRenderer;
+    canvas.hidden = Boolean(pointRenderer);
+    if (!idle) drawIntro();
+  }
+
+  function layoutLogos() {
+    // Match each target to its caption's layout, including stacked phone layouts.
+    const bounds = field.getBoundingClientRect();
+    chapters.forEach(({ slot }, i) => {
+      const rect = slot.getBoundingClientRect();
+      logoSlots[3 * i] = (rect.left + rect.width / 2 - bounds.left - size.width / 2) / size.zoom;
+      logoSlots[3 * i + 1] = (rect.top + rect.height / 2 - bounds.top - size.centerY) / size.zoom;
+      logoSlots[3 * i + 2] = rect.width / (size.zoom * [290, 246, 278][i]);
+    });
+  }
+
+  function resize() {
+    const width = field.clientWidth;
+    const height = field.clientHeight;
+    if (!width || !height) return;
+    const ratio = Math.min(window.devicePixelRatio || 1, 3, 4096 / Math.max(width, height));
+    const centerY = height * .44;
+    const zoom = Math.min(width / 365, Math.max(1, hero.clientHeight - 110) / 390);
+    size = { width, height, centerY, ratio, zoom };
+    layoutLogos();
+    locateLight();
+    for (const surface of [canvas, particleCanvas]) {
+      surface.width = Math.round(width * ratio);
+      surface.height = Math.round(height * ratio);
+    }
+    refresh();
+  }
+
+  function setupPointRenderer() {
+    if (!gl) return;
+    try {
+      pointRenderer = createPointRenderer();
+    } catch (error) {
+      console.warn('Could not start the detailed particle renderer.', error);
+    }
+  }
+
+  function projectLink(project) {
+    const link = document.createElement('a');
+    link.href = project.url;
+    link.className = 'pf-project-link';
+    link.textContent = project.title + ' ↗';
+    return link;
+  }
+
+  const movie = work.querySelector('video');
+  const study = work.querySelector('canvas');
+  const featured = footer.querySelector('.pf-featured');
+  for (const project of projects.slice(0, 3)) {
+    const link = document.createElement('a');
+    link.href = project.url;
+    link.textContent = project.title;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    featured.append(link);
+  }
+  const preview = work.querySelector('img');
+  const picker = work.querySelector('select');
+  projects.forEach(project => picker.add(new Option(project.title)));
+  picker.addEventListener('change', () => showProject(picker.selectedIndex));
+  const source = work.querySelector('.pf-source');
+  let projectIndex = 0;
+  function showProject(index) {
+    projectIndex = (index + projects.length) % projects.length;
+    const project = projects[projectIndex];
+    picker.selectedIndex = projectIndex;
+    work.querySelector('h2 span').textContent = project.title;
+    work.querySelector('.pf-description').textContent = project.description;
+    work.querySelector('.pf-launch').href = project.url;
+    source.hidden = !project.source;
+    if (project.source) source.href = project.source;
+    movie.hidden = project !== macbook;
+    study.hidden = project !== particleDemo;
+    preview.hidden = !project.image;
+    if (project.image) {
+      preview.src = project.image;
+      preview.alt = project.title + ' homepage';
+    }
+  }
+  work.addEventListener('keydown', event => {
+    if (event.target === picker || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === 'ArrowRight') showProject(projectIndex + 1);
+    if (event.key === 'ArrowLeft') showProject(projectIndex - 1);
+  });
+  work.querySelectorAll('.pf-cycle').forEach((button, index) => {
+    button.addEventListener('click', () => showProject(projectIndex + (index ? 1 : -1)));
+  });
+  showProject(0);
+
+  // A still point cloud keeps the comparison preview independent of WebGL.
+  const dots = study.getContext('2d');
+  const jitter = randomFactory(183);
+  for (let i = 0; i < 6300; i++) {
+    const x = jitter() * 2 - 1;
+    const a = jitter() * Math.PI * 2;
+    const envelope = Math.cos(x * Math.PI / 2);
+    const y = Math.sin(6 * x + .9 * Math.cos(a)) * 78 + Math.sin(a) * 48 + jitter() * 10;
+    dots.fillStyle = i % 9 ? '#21d4ff' : '#fff';
+    dots.globalAlpha = envelope * (.25 + .75 * jitter());
+    const radius = 1 + 2.5 * jitter();
+    dots.fillRect(550 + x * 500, 160 + y, radius, radius);
+  }
+
+  function seekMovie(progress) {
+    if (!Number.isFinite(movie.duration)) return;
+    const time = Math.min(movie.duration - .05, movie.duration * progress);
+    if (Math.abs(movie.currentTime - time) > .04) movie.currentTime = time;
+  }
+  movie.addEventListener('loadedmetadata', () => seekMovie(1));
+  seekMovie(1);
+
+  // Coalesce pointer events so only the hovered surface is measured and repainted.
+  let litGlass = null;
+  let shineFrame = 0;
+  let shineX, shineY;
+  function clearShine() {
+    if (!litGlass) return;
+    cancelAnimationFrame(shineFrame);
+    shineFrame = 0;
+    // Leave the reflection at its last position while its opacity fades out.
+    litGlass.classList.remove('is-lit');
+    litGlass = null;
+  }
+
+  function paintShine() {
+    shineFrame = 0;
+    const bounds = litGlass.getBoundingClientRect();
+    if (!bounds.width || !bounds.height || shineX < bounds.left || shineX > bounds.right ||
+        shineY < bounds.top || shineY > bounds.bottom) return clearShine();
+    litGlass.style.setProperty('--glass-x', (shineX - bounds.left) / bounds.width * 100 + '%');
+    litGlass.style.setProperty('--glass-y', (shineY - bounds.top) / bounds.height * 100 + '%');
+    litGlass.classList.add('is-lit');
+  }
+
+  function trackShine(event) {
+    if (event.pointerType === 'touch' || !event.isPrimary || reduce.matches) return;
+    if (litGlass !== event.currentTarget) {
+      clearShine();
+      litGlass = event.currentTarget;
+    }
+    shineX = event.clientX;
+    shineY = event.clientY;
+    if (!shineFrame) shineFrame = requestAnimationFrame(paintShine);
+  }
+  root.querySelectorAll('.pf-glass').forEach(surface => {
+    surface.addEventListener('pointermove', trackShine);
+    surface.addEventListener('pointerleave', clearShine);
+    surface.addEventListener('pointercancel', clearShine);
+  });
+  window.addEventListener('blur', clearShine);
+
+  // The AI lab matches questions against local examples.
+  const intents = [
+    [['projects work portfolio demo links', 'show projects', 'what have you built'], 'Here are a few projects to explore.', [...projects.slice(0, 3), github]],
+    ...projects.filter(project => project.image).map(project => [
+      [project.title, project.source.split('/').pop()], project.description, [project, { title: 'Source code', url: project.source }],
+    ]),
+    [['macbook apple product rotation', 'how does macbook rotate', '3d laptop scroll gsap', 'macbook github code source'], macbook.description, [macbook, {title: 'Source code', url: macbook.source}]],
+    [['particles study rendering comparison', 'webgl animation', 'particle logos'], 'I scatter the points of one logo across the screen, then move them into the shape of the next one.', [particleDemo]],
+    [['light effects', 'glow sun cyan gradient', 'scroll animation'], 'After the last logo, the particles fade as cyan light rises from below. The next glow comes from above.'],
+    [['tech stack', 'skills tools languages', 'what technologies do you use', 'frontend developer'], 'I use React, Tailwind CSS and Three.js. This portfolio uses JavaScript, WebGL and GSAP ScrollTrigger.'],
+    [['react components hooks'], techSummaries[0]],
+    [['tailwind css responsive design'], techSummaries[1]],
+    [['three.js 3d', 'three js camera controls'], techSummaries[2]],
+    [['who are you', 'about lithira', 'hello hi'], 'I’m Lithira’s portfolio assistant. Ask me about the projects, tools or scroll effects.'],
+    [['ai model how do you work', 'chat assistant'], 'I compare your question with short examples stored on this page and choose the closest prepared answer.'],
+    [['contact linkedin github social profile'], 'Find Lithira on', Array.from(social.querySelectorAll('a[target]'), link => ({title: link.textContent.replace(' ↗', ''), url: link.href}))],
+  ];
+  function words(text) {
+    return new Set((text.toLowerCase().match(/[a-z0-9]+/g) || [])
+      .filter(token => !/^(a|s|is|the|an|do|does|i|my|and|how|it|your|are|what|you|me|about|for|in|can|to|tell|of|on)$/.test(token))
+      .map(token => token.replace(/s$/, '')));
+  }
+  const examples = intents.flatMap(([samples, reply, links]) =>
+    samples.map(sample => ({ tokens: words(sample), reply, links })));
+  function chatReply(question) {
+    const query = words(question);
+    let best, score = 0;
+    for (const example of examples) {
+      let matches = 0;
+      for (const token of example.tokens) if (query.has(token)) matches++;
+      const similarity = matches / Math.sqrt(example.tokens.size * query.size || 1);
+      if (similarity > score) { best = example; score = similarity; }
+    }
+    const answer = document.createElement('p');
+    answer.textContent = best?.reply || 'Try asking about the MacBook project, the particle effects or my tech stack.';
+    for (const project of best?.links || []) answer.append(projectLink(project));
+    return answer;
+  }
+
+  const assistant = lab.querySelector('.pf-assistant');
+  const labForm = assistant.querySelector('form');
+  const labInput = labForm.querySelector('input');
+  const labAnswer = assistant.querySelector('.pf-answer');
+  function askLab(question) {
+    if (!question) return;
+    labInput.value = question;
+    labForm.querySelector('button').disabled = false;
+    labAnswer.replaceChildren(chatReply(question));
+    if (lab.scrollHeight > lab.clientHeight) lab.scrollTop = lab.scrollHeight;
+  }
+  labInput.addEventListener('input', () => {
+    labForm.querySelector('button').disabled = !labInput.value.trim();
+    if (!labInput.value.trim()) labAnswer.replaceChildren();
+  });
+  labForm.addEventListener('submit', event => {
+    event.preventDefault();
+    labInput.blur();
+    askLab(labInput.value.trim());
+  });
+  assistant.querySelectorAll('.pf-suggestions button').forEach(button =>
+    button.addEventListener('click', () => askLab(button.textContent)));
+
+  const quizzes = [
+    [
+      ['Which hook stores a counter between renders?', ['useEffect', 'useState', 'useId'], 1, 'useState keeps a value and gives you a function to update it.'],
+      ['What helps React track items when a list changes order?', ['A stable key', 'A CSS class', 'A title'], 0, 'A stable key identifies each item even when its position changes.'],
+      ['How does a parent pass data to a child component?', ['Selectors', 'Events only', 'Props'], 2, 'Props are inputs a parent supplies to a child.'],
+    ],
+    [
+      ['Which object determines the viewpoint of a scene?', ['Light', 'Mesh', 'Camera'], 2, 'The camera sets the viewpoint and projection.'],
+      ['What defines a mesh’s shape?', ['Geometry', 'Material', 'Texture'], 0, 'Geometry stores the vertices that define the shape.'],
+      ['Which object draws a cloud of individual points?', ['Line', 'Points', 'Group'], 1, 'Three.js renders a Points object as a collection of particles.'],
+    ],
+  ];
+  const quiz = lab.querySelector('.pf-quiz');
+  const quizTitle = quiz.querySelector('h3');
+  const choices = quiz.querySelector('.pf-choices');
+  const feedback = quiz.querySelector('.pf-feedback');
+  const next = quiz.querySelector('.pf-next');
+  const quizButtons = [...assistant.querySelectorAll('.pf-quiz-list button')];
+  let topicIndex, questionIndex, score;
+  function showQuestion() {
+    const questions = quizzes[topicIndex];
+    const finished = questionIndex === questions.length;
+    quiz.querySelector('.pf-quiz-count').textContent = finished ? 'Quiz complete' :
+      'Question ' + (questionIndex + 1) + ' of ' + questions.length;
+    choices.replaceChildren();
+    feedback.textContent = '';
+    next.hidden = !finished;
+    next.textContent = finished ? 'Try again' : questionIndex === questions.length - 1 ? 'See score →' : 'Next question →';
+    if (finished) {
+      quizTitle.textContent = score + ' out of ' + questions.length + ' correct';
+    } else {
+      const [question, options, correct, explanation] = questions[questionIndex];
+      quizTitle.textContent = question;
+      options.forEach((option, i) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = option;
+        button.addEventListener('click', () => {
+          for (const choice of choices.children) choice.disabled = true;
+          choices.children[correct].classList.add('is-right');
+          if (i === correct) score++;
+          else button.classList.add('is-wrong');
+          feedback.textContent = (i === correct ? 'Correct! ' : 'The answer is ' + options[correct] + '. ') + explanation;
+          next.hidden = false;
+          next.focus({ preventScroll: true });
+        });
+        choices.append(button);
+      });
+    }
+    quizTitle.focus({ preventScroll: true });
+  }
+  function startQuiz(index) {
+    topicIndex = index;
+    questionIndex = score = 0;
+    assistant.hidden = true;
+    quiz.hidden = false;
+    lab.querySelector('h2').firstChild.textContent = index ? 'Three.js quiz' : 'React quiz';
+    showQuestion();
+  }
+  quizButtons.forEach((button, index) => button.addEventListener('click', () => startQuiz(index)));
+  next.addEventListener('click', () => {
+    if (questionIndex === quizzes[topicIndex].length) return startQuiz(topicIndex);
+    questionIndex++;
+    showQuestion();
+  });
+  quiz.querySelector('.pf-quit').addEventListener('click', () => {
+    quiz.hidden = true;
+    assistant.hidden = false;
+    lab.querySelector('h2').firstChild.textContent = 'Ask my AI';
+    quizButtons[topicIndex].focus({ preventScroll: true });
+  });
+
+  function positionTechnology(progress) {
+    const active = Math.floor((progress - .14) * logoSteps);
+    chapters.forEach(({ title, text, article }, i) => {
+      article.setAttribute('aria-hidden', String(i !== active));
+      if (i !== active) return;
+      const local = progress - (.14 + i / logoSteps);
+      const heading = smooth(clamp(local / .06));
+      const reveal = smooth(clamp((local - .035) / .07));
+      const exit = smooth(clamp((local - .215) / .035));
+      title.style.opacity = heading * (1 - exit);
+      title.style.transform = 'translateY(' + (36 * (1 - heading) - 24 * exit) + 'px)';
+      text.style.opacity = reveal * (1 - exit);
+      text.style.transform = 'translateY(' + (44 * (1 - reveal) - 20 * exit) + 'px)';
+    });
+  }
+
+  function positionArtwork(progress) {
+    positionTechnology(progress);
+    const easeBetween = (start, end) => smooth(clamp((progress - start) / (end - start)));
+    copy.style.setProperty('--copy-progress', .8 * easeBetween(.01, .12));
+    copy.style.setProperty('--intro-opacity', 1 - easeBetween(.1, .155));
+  }
+
+  function renderAt(progress) {
+    scrollProgress = guided ? clamp(progress) : 0;
+    playhead = clamp(scrollProgress / introSpan);
+    for (const light of lights) {
+      revealLight(light.layer, clamp((scrollProgress - light.start) / (light.end - light.start)));
+    }
+    // Finish the opening particle reveal gradually if the first scroll comes early.
+    portraitFrame.reveal = reduce.matches ? 1 : Math.max(portraitFrame.reveal, smooth(clamp(playhead / .18)));
+    if (playhead > portraitEnd) lightMote.hidden = true;
+    const isPortrait = playhead <= portraitEnd;
+    if (gesture && !isPortrait) endDrag({ pointerId: gesture.id });
+    positionArtwork(playhead);
+    locateLight();
+    field.classList.toggle('is-portrait', isPortrait);
+    refresh();
+  }
+
+  function setStage(index) {
+    stageIndex = index;
+    root.dataset.stage = names[index];
+  }
+
+  // One gesture drives a complete GSAP transition. Only explicit navigation can interrupt it.
+  function goTo(index, focusTarget) {
+    if (!guided || !Number.isInteger(index) || index < 0 || index >= stops.length) return;
+    const distance = Math.abs(stageIndex - index);
+    if (transition) transition.progress(1);
+    setStage(index);
+    const finish = () => {
+      transition = null;
+      if (focusTarget) focusTarget.focus({ preventScroll: true });
+      save();
+    };
+    if (!distance) {
+      renderAt(stops[index]);
+      finish();
+    } else if (distance === 1) {
+      const cursor = { progress: scrollProgress };
+      transition = gsap.to(cursor, {
+        progress: stops[index], duration: index === 6 ? 1.7 : index >= 4 ? 2.96 : 2.36,
+        ease: 'sine.inOut', onUpdate: () => renderAt(cursor.progress), onComplete: finish,
+      });
+    } else {
+      // A direct link skips intervening logos and crossfades at the requested stop.
+      transition = gsap.timeline({ onComplete: finish })
+        .to([scene, footer], { opacity: 0, duration: .36, ease: 'power1.in' })
+        .call(() => renderAt(stops[index]))
+        .fromTo([scene, footer], { opacity: 0 }, {
+          opacity: (_, element) => element === footer && index !== 6 ? 0 : 1,
+          duration: .84, ease: 'power2.out', immediateRender: false,
+        });
+    }
+  }
+
+  function step(direction) {
+    if (guided && !transition) goTo(stageIndex + direction);
+  }
+
+  // Keep native scrolling inside the quiz or project details on short screens.
+  function canScrollInside(target, direction) {
+    const panel = target.closest('.pf-page, .pf-footer');
+    if (!panel) return false;
+    return direction > 0 ? panel.scrollTop + panel.clientHeight < panel.scrollHeight - 1 : panel.scrollTop > 1;
+  }
+
+  function observeWheel() {
+    let consumed = false;
+    return ScrollTrigger.observe({
+      target: root, type: 'wheel', preventDefault: true, tolerance: 12,
+      ignoreCheck: event => event.ctrlKey || event.metaKey ||
+        Math.abs(event.deltaX) > Math.abs(event.deltaY) || canScrollInside(event.target, event.deltaY),
+      onChangeY: ({ deltaY }) => {
+        if (consumed) return;
+        consumed = true;
+        step(Math.sign(deltaY));
+      },
+      onStopDelay: .18,
+      onStop: () => { consumed = false; },
+    });
+  }
+
+  let swipe;
+  root.addEventListener('touchstart', event => {
+    swipe = null;
+    if (!guided || transition || event.touches.length !== 1 ||
+        event.target.closest('input, select, textarea')) return;
+    const touch = event.touches[0];
+    swipe = {
+      x: touch.clientX, y: touch.clientY,
+      up: canScrollInside(event.target, -1), down: canScrollInside(event.target, 1),
+    };
+  }, { passive: true });
+  root.addEventListener('touchend', event => {
+    if (!swipe) return;
+    const start = swipe;
+    swipe = null;
+    const touch = event.changedTouches[0];
+    const dy = start.y - touch.clientY;
+    if (Math.abs(dy) < 45 || Math.abs(dy) <= Math.abs(start.x - touch.clientX)) return;
+    if (!(dy > 0 ? start.down : start.up)) step(Math.sign(dy));
+  }, { passive: true });
+  root.addEventListener('touchcancel', () => { swipe = null; });
+
+  document.addEventListener('keydown', event => {
+    if (!guided || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
+        event.target.closest('input, select, textarea, [contenteditable]')) return;
+    if (event.key === ' ' && event.target.closest('button, a')) return;
+    const keys = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1, ' ': event.shiftKey ? -1 : 1 };
+    const direction = keys[event.key];
+    if (direction && !canScrollInside(event.target, direction)) {
+      event.preventDefault();
+      if (!event.repeat) step(direction);
+    } else if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault();
+      if (!event.repeat) goTo(event.key === 'Home' ? 0 : stops.length - 1);
+    }
+  });
+
+  function save() {
+    if (typeof window.openai?.setWidgetState !== 'function') return;
+    window.openai.setWidgetState({
+      modelContent: { view: names[stageIndex] },
+      privateContent: { view: 'portfolio', progress: scrollProgress, portraitAngle },
+    }).catch(() => {});
+  }
+
+  function restore(saved) {
+    const value = saved?.privateContent;
+    if (!value || !guided) return;
+    const nextProgress = clamp(Number(value.progress) || 0);
+    const nextAngle = Number.isFinite(value.portraitAngle) ? value.portraitAngle : null;
+    if (Math.abs(scrollProgress - nextProgress) < .001 && portraitAngle === nextAngle) return;
+    portraitAngle = nextAngle;
+    if (portraitAngle !== null) {
+      portraitFrame.yaw = portraitAngle;
+      portraitFrame.reveal = 1;
+    }
+    const nearest = stops.reduce((best, stop, i) =>
+      Math.abs(nextProgress - stop) < Math.abs(nextProgress - stops[best]) ? i : best, 0);
+    setStage(nearest);
+    renderAt(stops[nearest]);
+  }
+
+  root.querySelectorAll('a[href^="#pf-"]').forEach(link => {
+    link.addEventListener('click', event => {
+      const target = document.getElementById(link.hash.slice(1));
+      if (!target) return;
+      event.preventDefault();
+      if (guided) {
+        const index = target === hero ? 0 : target === work ? 4 : target === lab ? 5 : 6;
+        goTo(index, index === 4 || index === 5 ? target : null);
+      } else if (target === hero) window.scrollTo({ top: 0, behavior: 'instant' });
+      else target.scrollIntoView({ block: 'start' });
+    });
+  });
+  function locateLight() {
+    if (!scenePointer || !size.width || scrollProgress >= lights[0].start) {
+      lightTarget = null;
+      return;
+    }
+    const bounds = field.getBoundingClientRect();
+    const x = ((scenePointer.x - bounds.left) * size.width / bounds.width - size.width / 2) / size.zoom;
+    const y = ((scenePointer.y - bounds.top) * size.height / bounds.height - size.centerY) / size.zoom;
+    lightTarget = {
+      x: Math.max(-245, Math.min(245, x)),
+      y: Math.max(-185, Math.min(185, y)),
+    };
+  }
+
+  function trackLight(event) {
+    if (!event.isPrimary || scrollProgress >= lights[0].start || (event.pointerType === 'touch' && playhead <= portraitEnd)) return;
+    scenePointer = { x: event.clientX, y: event.clientY };
+    locateLight();
+  }
+  function clearLight() {
+    scenePointer = lightTarget = null;
+  }
+  scene.addEventListener('pointermove', trackLight);
+  scene.addEventListener('pointerdown', trackLight);
+  scene.addEventListener('pointerleave', clearLight);
+  scene.addEventListener('pointercancel', clearLight);
+  scene.addEventListener('pointerup', event => {
+    if (event.pointerType === 'touch') clearLight();
+  });
+  field.addEventListener('pointerdown', event => {
+    if (playhead > portraitEnd || !event.isPrimary || event.button !== 0) return;
+    gesture = {
+      id: event.pointerId, x: event.clientX, y: event.clientY,
+      yaw: portraitFrame.yaw, dragging: false,
+    };
+  });
+  field.addEventListener('pointermove', event => {
+    if (gesture?.id !== event.pointerId) return;
+    const dx = event.clientX - gesture.x;
+    const dy = event.clientY - gesture.y;
+    if (!gesture.dragging) {
+      if (Math.abs(dx) < 7 || Math.abs(dx) < Math.abs(dy)) return;
+      gesture.dragging = true;
+      field.setPointerCapture(event.pointerId);
+      field.classList.add('is-dragging');
+    }
+    const turnDistance = Math.min(size.width * .8, size.zoom * 405);
+    portraitAngle = (gesture.yaw + dx * Math.PI * 2 / turnDistance) % (2 * Math.PI);
+    portraitFrame.yaw = portraitAngle;
+    portraitFrame.reveal = 1;
+    if (!idle) drawIntro();
+  });
+  function endDrag(event) {
+    if (gesture?.id !== event.pointerId) return;
+    const { dragging, id } = gesture;
+    gesture = null;
+    if (field.hasPointerCapture(id)) field.releasePointerCapture(id);
+    field.classList.remove('is-dragging');
+    if (dragging) save();
+  }
+  window.addEventListener('pointerup', endDrag);
+  field.addEventListener('pointercancel', endDrag);
+  field.addEventListener('lostpointercapture', event => {
+    // A touch starts with implicit capture on the canvas. Its loss bubbles
+    // when the field takes over the drag, even though the pointer is still down.
+    if (event.target === field) endDrag(event);
+  });
+  window.addEventListener('openai:set_globals', event => restore(event.detail?.globals?.widgetState));
+
+  particleCanvas.addEventListener('webglcontextlost', event => {
+    event.preventDefault();
+    pointRenderer = undefined;
+    stopIdleMotion();
+    refresh();
+    queueIdleMotion();
+  });
+  particleCanvas.addEventListener('webglcontextrestored', () => {
+    setupPointRenderer();
+    stopIdleMotion();
+    refresh();
+    queueIdleMotion();
+  });
+  document.addEventListener('visibilitychange', () => { queueIdleMotion(); refresh(); });
+  new IntersectionObserver(([entry]) => {
+    if (artVisible === entry.isIntersecting) return;
+    artVisible = entry.isIntersecting;
+    queueIdleMotion();
+    refresh();
+  }).observe(field);
+  new ResizeObserver(resize).observe(field);
+  const layoutObserver = new ResizeObserver(() => { layoutLogos(); refresh(); });
+  chapters.forEach(({ article }) => layoutObserver.observe(article));
+  function applyMotionPreference() {
+    clearShine();
+    stopIdleMotion();
+    transition?.kill();
+    transition = null;
+    wheelObserver?.kill();
+    wheelObserver = null;
+    guided = !reduce.matches && Boolean(gsap && ScrollTrigger?.observe);
+    root.classList.toggle('is-guided', guided);
+    scene.style.opacity = '';
+    if (guided) {
+      scene.append(pages);
+      wheelObserver = observeWheel();
+    } else story.after(pages);
+    setStage(0);
+    renderAt(0);
+    queueIdleMotion();
+  }
+  reduce.addEventListener('change', applyMotionPreference);
+  paintSunlight();
+  if (window.requestIdleCallback) window.requestIdleCallback(paintKnot, { timeout: 900 });
+  else setTimeout(paintKnot, 0);
+  setupPointRenderer();
+  resize();
+  applyMotionPreference();
+  restore(window.openai?.widgetState);
+})();
+</script>
+</html>

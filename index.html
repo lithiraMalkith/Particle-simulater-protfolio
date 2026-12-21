@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lithira · Frontend developer</title>
+<meta name="description" content="Lithira’s frontend portfolio, interactive projects and WebGL particle experiments.">
+<link rel="stylesheet" href="/src/styles.css">
+<script type="module" src="/src/main.ts"></script>
+</head>
+<body>
+<main id="portfolio-preview" aria-label="Frontend portfolio">
+  <header class="pf-nav pf-shell">
+    <a class="pf-brand" href="#pf-home">Lithira<span class="pf-punctuation">.</span></a>
+    <nav aria-label="Portfolio">
+      <a href="#pf-work">Work</a><a href="#pf-ai">AI lab</a><a href="#pf-about">About</a>
+    </nav>
+  </header>
+  <div class="pf-story">
+    <section class="pf-hero" id="pf-home" aria-labelledby="pf-role">
+      <div class="pf-scene" aria-label="Particle introduction and cyan light sequence">
+        <div class="pf-copy">
+          <h1 id="pf-role">Frontend <span>developer<span class="pf-punctuation">.</span></span></h1>
+          <p>I build interactive web experiences with React, Tailwind CSS, and Three.js.</p>
+        </div>
+        <section class="pf-tech" aria-label="Technologies"></section>
+        <div class="pf-field is-portrait">
+          <canvas class="pf-sun pf-sun-bottom" aria-hidden="true"></canvas>
+          <canvas class="pf-sun pf-sun-top" aria-hidden="true"></canvas>
+          <canvas class="pf-particle-canvas" role="img" aria-label="Rotating faceless particle portrait with wavy hair, glasses and a relaxed cable-knit turtleneck, morphing into technology logos" hidden></canvas>
+          <canvas class="pf-canvas" role="img" aria-label="Particles forming a portrait and technology logos"></canvas>
+          <span class="pf-light" aria-hidden="true" hidden></span>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="pf-pages">
+    <section class="pf-page pf-work" id="pf-work" tabindex="-1" aria-labelledby="pf-work-title">
+      <div class="pf-content">
+        <!-- project-directory -->
+      <label class="pf-eyebrow pf-picker">Selected work<select aria-label="Choose a project"></select></label>
+      <h2 id="pf-work-title" aria-live="polite"><span>Selected work</span><span class="pf-punctuation">.</span></h2>
+        <div class="pf-project-art">
+          <button type="button" class="pf-cycle" aria-label="Previous project">‹</button>
+          <video class="pf-mac" muted playsinline preload="none" data-src="/macbook.mp4" aria-label="MacBook Pro opening in a strip of colored light"></video>
+          <canvas class="pf-study" width="1100" height="320" hidden aria-hidden="true"></canvas>
+          <img alt="" width="960" height="590" hidden>
+          <button type="button" class="pf-cycle" aria-label="Next project">›</button>
+        </div>
+        <p class="pf-description"></p>
+        <div class="pf-actions">
+          <a class="pf-launch" target="_blank" rel="noopener">View project ↗</a>
+          <a class="pf-source" target="_blank" rel="noopener">GitHub ↗</a>
+        </div>
+      </div>
+    </section>
+    <section class="pf-page pf-lab" id="pf-ai" tabindex="-1" aria-labelledby="pf-ai-title">
+      <div class="pf-content">
+        <p class="pf-eyebrow">AI lab</p>
+        <h2 id="pf-ai-title">Ask my AI<span class="pf-punctuation">.</span></h2>
+        <div class="pf-assistant">
+          <p class="pf-description">Ask about my projects or tools. This demo matches your question to prepared answers in your browser.</p>
+          <form class="pf-composer pf-glass">
+            <input aria-label="Ask the portfolio assistant" placeholder="Ask about my work…" autocomplete="off" maxlength="400" required>
+            <button type="submit" aria-label="Ask" disabled>↑</button>
+          </form>
+          <div class="pf-suggestions">
+            <button type="button">How does the MacBook rotate?</button>
+            <button type="button">What’s your stack?</button>
+          </div>
+          <div class="pf-answer" role="status"></div>
+          <div class="pf-quiz-list">
+            <span>Sample quizzes</span>
+            <button type="button">React →</button>
+            <button type="button">Three.js →</button>
+          </div>
+        </div>
+        <div class="pf-quiz" hidden>
+          <p class="pf-quiz-count"></p>
+          <h3 tabindex="-1"></h3>
+          <div class="pf-choices"></div>
+          <p class="pf-feedback" role="status"></p>
+          <div class="pf-actions">
+            <button class="pf-quit" type="button">← Back to AI</button>
+            <button class="pf-next pf-launch pf-glass" type="button" hidden>Next question →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <footer class="pf-footer" id="pf-about" aria-labelledby="pf-contact-title">
+    <div class="pf-footer-body">
+      <div class="pf-invite">
+        <div>
+          <h2 id="pf-contact-title">Let’s work<br>together<span class="pf-punctuation">.</span></h2>
+          <p>Have a project in mind?<br>Tell me what you’d like to build.</p>
+          <a class="pf-contact" href="https://www.linkedin.com/in/lithira-gunasekara2001" target="_blank" rel="noopener">Message me on LinkedIn <span aria-hidden="true">↗</span></a>
+        </div>
+        <canvas class="pf-knot" width="1200" height="1000" aria-hidden="true"></canvas>
+      </div>
+      <div class="pf-directory">
+        <nav aria-label="Explore">
+          <h3>Explore</h3>
+          <a href="#pf-home">Home</a>
+          <a href="#pf-work">Work</a>
+          <a href="#pf-ai">AI lab</a>
+        </nav>
+        <nav class="pf-featured" aria-label="Featured projects">
+          <h3>Projects</h3>
+        </nav>
+        <nav class="pf-social" aria-label="Social profiles">
+          <h3>Connect</h3>
+          <a href="https://github.com/lithiraMalkith" target="_blank" rel="noopener">GitHub ↗</a>
+          <a href="https://www.linkedin.com/in/lithira-gunasekara2001" target="_blank" rel="noopener">LinkedIn ↗</a>
+        </nav>
+        <div class="pf-bio">
+          <strong>Lithira<span class="pf-punctuation">.</span></strong>
+          <p>I build interactive websites with React, Three.js and GSAP.</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+</main>
+</body>
+</html>
