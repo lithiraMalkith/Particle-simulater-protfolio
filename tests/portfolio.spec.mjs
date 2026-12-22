@@ -19,7 +19,8 @@ test('a wheel gesture advances once, and links can interrupt a morph', async ({ 
   await expect(page.locator('.pf-tech article[aria-hidden=false] p')).toHaveCSS('opacity', '1');
   await page.locator('.pf-nav a[href="#pf-work"]').click();
   await expect(page.locator('.pf-work')).toBeFocused();
-  await expect(page.locator('video')).toHaveAttribute('src', '/macbook.mp4');
+  await expect(page.locator('video')).not.toHaveAttribute('src');
+  await expect(page.getByAltText('SignSpeak homepage')).toBeVisible();
   await expect(page.locator('.pf-field')).toHaveCSS('--particle-opacity', '0');
   await page.screenshot({ path: info.outputPath('work.png') });
   await page.locator('.pf-brand').click();
@@ -33,17 +34,30 @@ test('project picker, local assistant, both quizzes and about on a narrow screen
   await expect(page.getByText(/Scroll to explore|Skip to work|Pause motion|Back to start/)).toHaveCount(0);
   await page.locator('.pf-nav a[href="#pf-work"]').click();
   await expect(page.locator('.pf-work')).toBeFocused();
-  await expect(page.locator('.pf-picker option')).toHaveCount(10);
-  await page.getByRole('button', { name: 'Next project' }).click();
+  await expect(page.locator('.pf-picker option')).toHaveText([
+    'SignSpeak', 'New Step', 'Ceylon Wall Decor', 'PulseTix', 'Verdant Estates',
+    'Creamy Heaven', 'Venue Reserve', 'Lola Studio', 'MacBook Pro',
+  ]);
   await expect(page.locator('#pf-work-title')).toHaveText('SignSpeak.');
   await expect(page.locator('.pf-work .pf-launch')).toHaveAttribute('href', /sign-detector-tawny/);
-  await page.locator('select').selectOption({ label: 'Particle study' });
-  await expect(page.locator('.pf-study')).toBeVisible();
-  await expect(page.locator('.pf-source')).toBeHidden();
+  await page.getByRole('button', { name: 'Next project' }).click();
+  await expect(page.locator('#pf-work-title')).toHaveText('New Step.');
+  await expect(page.locator('.pf-work .pf-launch')).toHaveAttribute('href', 'https://new-step-sigma.vercel.app/');
+  await expect(page.locator('.pf-source')).toHaveAttribute('href', 'https://github.com/lithiraMalkith/NewStep');
+  await page.getByAltText('New Step homepage').evaluate(img => img.decode());
+  await page.locator('select').selectOption({ label: 'MacBook Pro' });
+  await expect(page.locator('video')).toBeVisible();
+  await expect(page.locator('video')).toHaveAttribute('src', '/macbook.mp4');
+  await page.getByRole('button', { name: 'Next project' }).click();
+  await expect(page.locator('#pf-work-title')).toHaveText('SignSpeak.');
+  await expect(page.locator('video')).toBeHidden();
   await page.locator('.pf-nav a[href="#pf-ai"]').click();
   await expect(page.locator('.pf-lab')).toBeFocused();
   await page.locator('.pf-suggestions button').first().click();
   await expect(page.locator('.pf-answer')).toContainText('React Three Fiber');
+  await page.locator('.pf-composer input').fill('New Step');
+  await page.locator('.pf-composer input').press('Enter');
+  await expect(page.locator('.pf-answer a').first()).toHaveAttribute('href', 'https://new-step-sigma.vercel.app/');
   for (const [topic, answers] of [[0, [1, 0, 2]], [1, [2, 0, 1]]]) {
     await page.locator('.pf-quiz-list button').nth(topic).click();
     for (const answer of answers) {
@@ -55,7 +69,7 @@ test('project picker, local assistant, both quizzes and about on a narrow screen
   }
   await page.keyboard.press('End');
   await expect(page.locator('footer')).toHaveCSS('opacity', '1');
-  await expect(page.locator('.pf-featured a')).toHaveCount(3);
+  await expect(page.locator('.pf-featured a')).toHaveText(['SignSpeak', 'New Step', 'Ceylon Wall Decor']);
   await expect(page.locator('.pf-contact')).toHaveAttribute('href', /linkedin.com/);
   await page.screenshot({ path: info.outputPath('phone-footer.png') });
 });
@@ -79,6 +93,7 @@ test('reduced motion uses normal page scrolling and Canvas works without WebGL',
   await expect(page.locator('.pf-pages')).toHaveCount(1);
   await page.locator('.pf-nav a[href="#pf-work"]').click();
   await expect(page.locator('#pf-work-title')).toBeInViewport();
+  await page.locator('select').selectOption({ label: 'MacBook Pro' });
   await expect(page.locator('video')).toHaveAttribute('src', '/macbook.mp4');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await expect(page.locator('main')).toHaveClass(/is-guided/);
@@ -279,7 +294,11 @@ test.describe('phone gestures', () => {
 test('all project links and contact remain available without JavaScript', async ({ browser, baseURL }) => {
   const page = await browser.newPage({ javaScriptEnabled: false });
   await page.goto(baseURL);
-  await expect(page.locator('.pf-directory-fallback a:visible')).toHaveCount(10);
+  const links = page.locator('.pf-directory-fallback a:visible');
+  await expect(links).toHaveCount(9);
+  await expect(links.first()).toHaveText('SignSpeak ↗');
+  await expect(links.nth(1)).toHaveAttribute('href', 'https://new-step-sigma.vercel.app/');
+  await expect(links.last()).toHaveText('MacBook Pro ↗');
   await expect(page.locator('.pf-contact')).toHaveAttribute('href', /linkedin.com/);
   await page.close();
 });

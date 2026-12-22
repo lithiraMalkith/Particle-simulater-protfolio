@@ -210,7 +210,7 @@
     display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center;
     max-width: min(1040px, 115dvh); margin: 1dvh auto 2dvh; mix-blend-mode: screen;
   }
-  #portfolio-preview .pf-project-art :is(video,canvas) { width: 100%; aspect-ratio: 24/7; }
+  #portfolio-preview .pf-project-art video { width: 100%; aspect-ratio: 24/7; }
   #portfolio-preview .pf-project-art img {
     width: min(100%, 51dvh, 525px); height: auto; justify-self: center; border-radius: 10px;
   }
@@ -423,11 +423,10 @@
     <section class="pf-page pf-work" id="pf-work" tabindex="-1" aria-labelledby="pf-work-title">
       <div class="pf-content">
         <label class="pf-eyebrow pf-picker">Selected work<select aria-label="Choose a project"></select></label>
-        <h2 id="pf-work-title" aria-live="polite"><span>MacBook Pro</span><span class="pf-punctuation">.</span></h2>
+        <h2 id="pf-work-title" aria-live="polite"><span>SignSpeak</span><span class="pf-punctuation">.</span></h2>
         <div class="pf-project-art">
           <button type="button" class="pf-cycle" aria-label="Previous project">‹</button>
-          <video class="pf-mac" muted playsinline preload="auto" src="./macbook.mp4" aria-label="MacBook Pro opening in a strip of colored light"></video>
-          <canvas class="pf-study" width="1100" height="320" hidden aria-hidden="true"></canvas>
+          <video class="pf-mac" hidden muted playsinline preload="none" data-src="./macbook.mp4" aria-label="MacBook Pro opening in a strip of colored light"></video>
           <img alt="" width="960" height="590" hidden>
           <button type="button" class="pf-cycle" aria-label="Next project">›</button>
         </div>
@@ -565,11 +564,6 @@
   const pages = root.querySelector('.pf-pages');
   const work = pages.querySelector('.pf-work');
   const lab = pages.querySelector('.pf-lab');
-  const particleDemo = {
-    title: 'Particle study',
-    description: 'Compare a recorded animation with live WebGL particles. Scrub both versions together and change the particle density.',
-    url: './particle-rendering-comparison.html',
-  };
   const macbook = {
     title: 'MacBook Pro',
     description: 'I used React Three Fiber and GSAP to rotate a 3D MacBook and reveal its features as you scroll.',
@@ -587,9 +581,10 @@
     };
   }
   const projects = [
-    macbook,
     hosted('SignSpeak', 'Sign-Detector', 'sign-detector-tawny',
       'An audio-to-sign-language interface that pairs speech transcription with a 3D signing avatar.'),
+    hosted('New Step', 'NewStep', 'new-step-sigma',
+      'A Sri Lankan footwear store where shoppers can check available sizes and order shoes for island-wide delivery.'),
     hosted('Ceylon Wall Decor', 'WallDecor', 'wall-decor-nu',
       'A storefront for hand-sculpted Sri Lankan wall art, with a draggable gallery and a custom design studio.'),
     hosted('PulseTix', 'PulseTix', 'pulse-tix',
@@ -602,9 +597,7 @@
       'A venue finder that puts location, guest capacity and daily rates together for event planners.'),
     hosted('Lola Studio', 'LolaStudio', 'lola-studio',
       'A collection of handcrafted home décor from Negombo, with a shop and stories about the artisans.'),
-    hosted('SSL Sign Renderer', 'SSL-Transformer', 'ssl-transformer',
-      'A prototype for visualizing Sinhala speech as Sri Lankan Sign Language. Translation requires a connected backend.'),
-    particleDemo,
+    macbook,
   ];
   let scrollProgress = 0;
   let playhead = 0;
@@ -1478,7 +1471,6 @@
   }
 
   const movie = work.querySelector('video');
-  const study = work.querySelector('canvas');
   const featured = footer.querySelector('.pf-featured');
   for (const project of projects.slice(0, 3)) {
     const link = document.createElement('a');
@@ -1504,7 +1496,10 @@
     source.hidden = !project.source;
     if (project.source) source.href = project.source;
     movie.hidden = project !== macbook;
-    study.hidden = project !== particleDemo;
+    if (!movie.hidden && !movie.hasAttribute('src')) {
+      movie.preload = 'auto';
+      movie.src = movie.dataset.src;
+    }
     preview.hidden = !project.image;
     if (project.image) {
       preview.src = project.image;
@@ -1520,20 +1515,6 @@
     button.addEventListener('click', () => showProject(projectIndex + (index ? 1 : -1)));
   });
   showProject(0);
-
-  // A still point cloud keeps the comparison preview independent of WebGL.
-  const dots = study.getContext('2d');
-  const jitter = randomFactory(183);
-  for (let i = 0; i < 6300; i++) {
-    const x = jitter() * 2 - 1;
-    const a = jitter() * Math.PI * 2;
-    const envelope = Math.cos(x * Math.PI / 2);
-    const y = Math.sin(6 * x + .9 * Math.cos(a)) * 78 + Math.sin(a) * 48 + jitter() * 10;
-    dots.fillStyle = i % 9 ? '#21d4ff' : '#fff';
-    dots.globalAlpha = envelope * (.25 + .75 * jitter());
-    const radius = 1 + 2.5 * jitter();
-    dots.fillRect(550 + x * 500, 160 + y, radius, radius);
-  }
 
   function seekMovie(progress) {
     if (!Number.isFinite(movie.duration)) return;
@@ -1590,7 +1571,7 @@
       [project.title, project.source.split('/').pop()], project.description, [project, { title: 'Source code', url: project.source }],
     ]),
     [['macbook apple product rotation', 'how does macbook rotate', '3d laptop scroll gsap', 'macbook github code source'], macbook.description, [macbook, {title: 'Source code', url: macbook.source}]],
-    [['particles study rendering comparison', 'webgl animation', 'particle logos'], 'I scatter the points of one logo across the screen, then move them into the shape of the next one.', [particleDemo]],
+    [['particle effects', 'webgl animation', 'particle logos'], 'I scatter the points of one logo across the screen, then move them into the shape of the next one.'],
     [['light effects', 'glow sun cyan gradient', 'scroll animation'], 'After the last logo, the particles fade as cyan light rises from below. The next glow comes from above.'],
     [['tech stack', 'skills tools languages', 'what technologies do you use', 'frontend developer'], 'I use React, Tailwind CSS and Three.js. This portfolio uses JavaScript, WebGL and GSAP ScrollTrigger.'],
     [['react components hooks'], techSummaries[0]],

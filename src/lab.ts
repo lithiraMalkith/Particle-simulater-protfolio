@@ -1,4 +1,4 @@
-import { github, macbook, projects, particleDemo, techSummaries, type Project } from './data';
+import { github, macbook, projects, techSummaries, type Project } from './data';
 
 type Link = Pick<Project, 'title' | 'url'>;
 type Intent = [examples: string[], answer: string, links?: Link[]];
@@ -20,7 +20,7 @@ export function setupLab(lab: HTMLElement, social: HTMLElement) {
       [project.title, project.source!.split('/').pop()!], project.description, [project, { title: 'Source code', url: project.source! }],
     ]),
     [['macbook apple product rotation', 'how does macbook rotate', '3d laptop scroll gsap', 'macbook github code source'], macbook.description, [macbook, {title: 'Source code', url: macbook.source}]],
-    [['particles study rendering comparison', 'webgl animation', 'particle logos'], 'I scatter the points of one logo across the screen, then move them into the shape of the next one.', [particleDemo]],
+    [['particle effects', 'webgl animation', 'particle logos'], 'I scatter the points of one logo across the screen, then move them into the shape of the next one.'],
     [['light effects', 'glow sun cyan gradient', 'scroll animation'], 'After the last logo, the particles fade as cyan light rises from below. The next glow comes from above.'],
     [['tech stack', 'skills tools languages', 'what technologies do you use', 'frontend developer'], 'I use React, Tailwind CSS and Three.js. This portfolio uses TypeScript, WebGL and GSAP ScrollTrigger.'],
     [['react components hooks'], techSummaries[0]],

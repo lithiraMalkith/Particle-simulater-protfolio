@@ -1,9 +1,7 @@
-import { projects, macbook, particleDemo } from './data';
-import { randomFactory } from './engine/math';
+import { projects, macbook } from './data';
 
 export function setupWork(work: HTMLElement, footer: HTMLElement) {
   const movie = work.querySelector<HTMLVideoElement>('video')!;
-  const study = work.querySelector<HTMLCanvasElement>('canvas')!;
   const featured = footer.querySelector<HTMLElement>('.pf-featured')!;
   for (const project of projects.slice(0, 3)) {
     const link = document.createElement('a');
@@ -19,7 +17,6 @@ export function setupWork(work: HTMLElement, footer: HTMLElement) {
   picker.addEventListener('change', () => showProject(picker.selectedIndex));
   const source = work.querySelector<HTMLAnchorElement>('.pf-source')!;
   let projectIndex = 0;
-  let studyReady = false;
   function showProject(index: number) {
     projectIndex = (index + projects.length) % projects.length;
     const project = projects[projectIndex];
@@ -30,9 +27,8 @@ export function setupWork(work: HTMLElement, footer: HTMLElement) {
     source.hidden = !project.source;
     if (project.source) source.href = project.source;
     movie.hidden = project !== macbook;
-    study.hidden = project !== particleDemo;
+    if (!movie.hidden) prepareMovie();
     preview.hidden = !project.image;
-    if (project === particleDemo) paintStudy();
     if (project.image) {
       preview.src = project.image;
       preview.alt = project.title + ' homepage';
@@ -48,46 +44,20 @@ export function setupWork(work: HTMLElement, footer: HTMLElement) {
   });
   showProject(0);
 
-  function paintStudy() {
-    if (studyReady) return;
-    studyReady = true;
-    // A still point cloud keeps the comparison preview independent of WebGL.
-    const dots = study.getContext('2d')!;
-    const jitter = randomFactory(183);
-    for (let i = 0; i < 6300; i++) {
-      const x = jitter() * 2 - 1;
-      const a = jitter() * Math.PI * 2;
-      const envelope = Math.cos(x * Math.PI / 2);
-      const y = Math.sin(6 * x + .9 * Math.cos(a)) * 78 + Math.sin(a) * 48 + jitter() * 10;
-      dots.fillStyle = i % 9 ? '#21d4ff' : '#fff';
-      dots.globalAlpha = envelope * (.25 + .75 * jitter());
-      const radius = 1 + 2.5 * jitter();
-      dots.fillRect(550 + x * 500, 160 + y, radius, radius);
-    }
-  }
-
-  // Prepare the clip only as Work approaches. Keep the last requested frame
-  // until the browser has enough metadata to seek.
+  // Remember the scroll position until the selected video has metadata.
   let requested = 1;
   function prepareMovie() {
-    if (movie.hasAttribute('src')) return;
+    if (movie.hasAttribute('src')) return seekMovie(requested);
     movie.poster = '/macbook.webp';
     movie.preload = 'auto';
     movie.src = movie.dataset.src!;
   }
   function seekMovie(progress: number) {
     requested = progress;
-    if (!Number.isFinite(movie.duration)) return;
+    if (movie.hidden || !Number.isFinite(movie.duration)) return;
     const time = Math.min(movie.duration - .05, movie.duration * progress);
     if (Math.abs(movie.currentTime - time) > .04) movie.currentTime = time;
   }
   movie.addEventListener('loadedmetadata', () => seekMovie(requested));
-  const observer = new IntersectionObserver(entries => {
-    if (entries.some(entry => entry.isIntersecting) && !work.closest('.is-guided')) {
-      prepareMovie();
-      observer.disconnect();
-    }
-  }, { rootMargin: '300px' });
-  observer.observe(work);
-  return { prepareMovie, seekMovie };
+  return { seekMovie };
 }

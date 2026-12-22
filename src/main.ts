@@ -69,7 +69,7 @@ const pages = root.querySelector<HTMLElement>('.pf-pages')!;
 const work = pages.querySelector<HTMLElement>('.pf-work')!;
 const lab = pages.querySelector<HTMLElement>('.pf-lab')!;
 const social = footer.querySelector<HTMLElement>('.pf-social')!;
-const { seekMovie, prepareMovie } = setupWork(work, footer);
+const { seekMovie } = setupWork(work, footer);
 setupLab(lab, social);
 
 let scrollProgress = 0;
@@ -151,7 +151,6 @@ function revealLight(layer: HTMLElement, progress: number) {
     footer.inert = about < .5;
   }
   if (first) {
-    if (progress > 0 && progress < 1) prepareMovie();
     seekMovie(!guided ? 1 : smooth(clamp((progress - revealStart) / (.58 - revealStart))));
     const wasVisible = particleOpacity > 0;
     particleOpacity = 1 - smooth(clamp(progress / revealStart));

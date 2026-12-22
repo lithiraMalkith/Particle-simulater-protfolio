@@ -197,7 +197,7 @@ html:has(#portfolio-preview.is-guided) { overscroll-behavior-y: none; }
   display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center;
   max-width: min(1040px, 115dvh); margin: 1dvh auto 2dvh; mix-blend-mode: screen;
 }
-#portfolio-preview .pf-project-art :is(video,canvas) { width: 100%; aspect-ratio: 24/7; }
+#portfolio-preview .pf-project-art video { width: 100%; aspect-ratio: 24/7; }
 #portfolio-preview .pf-project-art img {
   width: min(100%, 51dvh, 525px); height: auto; justify-self: center; border-radius: 10px;
 }

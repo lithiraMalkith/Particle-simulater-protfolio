@@ -12,11 +12,6 @@ export const techSummaries = [
   'I design responsive layouts that adapt from phones to desktops.',
   'I bring 3D scenes to life with particles, camera movement, and touch controls.',
 ];
-export const particleDemo = {
-  title: 'Particle study',
-  description: 'Compare a recorded animation with live WebGL particles. Scrub both versions together and change the particle density.',
-  url: './particle-rendering-comparison.html',
-};
 export const macbook = {
   title: 'MacBook Pro',
   description: 'I used React Three Fiber and GSAP to rotate a 3D MacBook and reveal its features as you scroll.',
@@ -32,9 +27,10 @@ function hosted(title: string, repo: string, slug: string, description: string) 
   };
 }
 export const projects: Project[] = [
-  macbook,
   hosted('SignSpeak', 'Sign-Detector', 'sign-detector-tawny',
     'An audio-to-sign-language interface that pairs speech transcription with a 3D signing avatar.'),
+  hosted('New Step', 'NewStep', 'new-step-sigma',
+    'A Sri Lankan footwear store where shoppers can check available sizes and order shoes for island-wide delivery.'),
   hosted('Ceylon Wall Decor', 'WallDecor', 'wall-decor-nu',
     'A storefront for hand-sculpted Sri Lankan wall art, with a draggable gallery and a custom design studio.'),
   hosted('PulseTix', 'PulseTix', 'pulse-tix',
@@ -47,7 +43,5 @@ export const projects: Project[] = [
     'A venue finder that puts location, guest capacity and daily rates together for event planners.'),
   hosted('Lola Studio', 'LolaStudio', 'lola-studio',
     'A collection of handcrafted home décor from Negombo, with a shop and stories about the artisans.'),
-  hosted('SSL Sign Renderer', 'SSL-Transformer', 'ssl-transformer',
-    'A prototype for visualizing Sinhala speech as Sri Lankan Sign Language. Translation requires a connected backend.'),
-  particleDemo,
+  macbook,
 ];
