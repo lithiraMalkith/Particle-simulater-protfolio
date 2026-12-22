@@ -59,6 +59,20 @@ html:has(#portfolio-preview.is-guided) { overscroll-behavior-y: none; }
   content: ''; position: absolute; z-index: -1; inset: -38% -14%;
   background: radial-gradient(ellipse, #0009 12%, #0005 48%, transparent 73%);
 }
+/* Keep the moving caption small on high-DPI phones. The desktop gradient
+   and wide blurs extend far beyond the text when rasterized at 3x. */
+@media (pointer: coarse) {
+  #portfolio-preview.is-guided .pf-copy {
+    will-change: transform, opacity;
+    text-shadow: 0 1px 6px #000;
+  }
+  #portfolio-preview.is-guided .pf-copy::before { content: none; }
+}
+#portfolio-preview .pf-perf {
+  position: fixed; bottom: max(8px, env(safe-area-inset-bottom)); left: 50%; z-index: 6;
+  transform: translateX(-50%); background: #000d; color: var(--ink); pointer-events: none;
+  font: 12px/1.5 monospace; white-space: pre; text-align: center; padding: 4px 8px;
+}
 #portfolio-preview :is(.pf-nav, .pf-copy h1, .pf-tech h2, .pf-page h2) {
   font-family: var(--font-display); font-weight: 600; letter-spacing: -.04em; text-wrap: balance;
 }

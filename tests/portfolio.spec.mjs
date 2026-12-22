@@ -8,6 +8,7 @@ test.beforeEach(async ({ page }) => {
 test('a wheel gesture advances once, and links can interrupt a morph', async ({ page }, info) => {
   await page.goto('/');
   await expect(page.locator('main')).toHaveClass(/is-guided/);
+  await expect(page.locator('.pf-perf')).toHaveCount(0);
   await expect(page.locator('video')).not.toHaveAttribute('src');
   await page.mouse.move(500, 300);
   await page.mouse.wheel(0, 120);
@@ -106,6 +107,20 @@ test('resolution ignores one-off stalls, scales down under load and recovers slo
   expect(quality.ratio * 1366).toBeCloseTo(4096);
 });
 
+test('repeated long gaps during a swipe lower resolution before the morph ends', () => {
+  const quality = new ParticleResolution();
+  quality.configure(393, 703, 2.75, true);
+  for (const ms of [370, 288, 16, 288, 1000, 370, 288]) {
+    expect(quality.sample(ms, true)).toBe(false);
+  }
+  expect(quality.sample(247, true)).toBe(true);
+  expect(quality.ratio).toBe(1.5);
+  for (const ms of [205, 206, 247]) quality.sample(ms, true);
+  expect(quality.ratio).toBe(1);
+  for (let i = 0; i < 390; i++) quality.sample(16);
+  expect(quality.ratio).toBe(1.5);
+});
+
 test('the worker prepares geometry and footer artwork loads on demand', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const fallback = [];
@@ -132,25 +147,37 @@ test.describe('phone gestures', () => {
     return (type, ...touchPoints) => session.send('Input.dispatchTouchEvent', { type, touchPoints });
   }
 
-  test('portrait swipe reuses one pose and restores live rotation on return', async ({ page }) => {
+  test('phone portrait and React share the same WebGL buffers in both directions', async ({ page }) => {
     await page.addInitScript(() => {
       window.captures = 0;
       const proto = WebGL2RenderingContext.prototype;
+      const draw = proto.drawArrays;
+      proto.drawArrays = function (mode, first, count) {
+        window.pointCount = count;
+        return draw.call(this, mode, first, count);
+      };
       const begin = proto.beginTransformFeedback;
       proto.beginTransformFeedback = function (mode) {
         window.captures++;
         return begin.call(this, mode);
       };
     });
-    await page.goto('/');
+    await page.goto('/?perf=1');
     await page.waitForFunction(() => performance.getEntriesByName('particles-ready').length > 0);
+    const perf = page.locator('.pf-perf');
+    await expect(page.locator('.pf-tech article:visible')).toHaveCount(0);
+    expect(await page.locator('.pf-copy').evaluate(el => getComputedStyle(el, '::before').content)).toBe('none');
     const canvas = page.locator('.pf-particle-canvas');
     test.skip(await canvas.isHidden(), 'WebGL unavailable');
     const poseState = () => canvas.evaluate(el => {
       const gl = el.getContext('webgl2');
       const program = gl.getParameter(gl.CURRENT_PROGRAM);
-      const cached = gl.getUniform(program, gl.getUniformLocation(program, 'useCapturedPose'));
-      return { cached, captures: window.captures, error: gl.getError() };
+      const buffer = gl.getVertexAttrib(0, gl.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING);
+      window.initialBuffer ??= buffer;
+      const stage = gl.getUniform(program, gl.getUniformLocation(program, 'stage'));
+      const amount = gl.getUniform(program, gl.getUniformLocation(program, 'scatterAmount'));
+      return { stage, scattering: amount > 0, same: !!buffer && buffer === window.initialBuffer,
+        count: window.pointCount, captures: window.captures, error: gl.getError() };
     });
     const send = await touchInput(page);
     async function swipe(dy) {
@@ -158,17 +185,19 @@ test.describe('phone gestures', () => {
       await send('touchMove', { x: 180, y: 420 + dy });
       await send('touchEnd');
     }
+    const portrait = { stage: 0, scattering: false, same: true, count: 20000, captures: 0, error: 0 };
+    await expect.poll(poseState).toEqual(portrait);
     await swipe(-70);
-    await expect.poll(poseState, { intervals: [50] }).toEqual({ cached: true, captures: 1, error: 0 });
+    await expect.poll(poseState, { intervals: [50] }).toEqual({ ...portrait, scattering: true });
     await expect(page.locator('.pf-tech article[aria-hidden=false] p')).toHaveCSS('opacity', '1');
-    expect(await poseState()).toEqual({ cached: false, captures: 1, error: 0 });
-    await page.waitForTimeout(500);
+    expect(await poseState()).toEqual({ ...portrait, stage: 1 });
+    await expect(perf).toContainText(/Portrait → React · WebGL.*\s+Max gap \d+ ms/);
     await swipe(70);
     await expect(page.locator('.pf-field')).toHaveClass(/is-portrait/);
-    expect(await poseState()).toEqual({ cached: false, captures: 1, error: 0 });
-    await page.waitForTimeout(300);
+    await expect(perf).toContainText(/React → Portrait · WebGL.*\s+Max gap \d+ ms/);
+    expect(await poseState()).toEqual(portrait);
     await swipe(-70);
-    await expect.poll(poseState, { intervals: [50] }).toEqual({ cached: true, captures: 2, error: 0 });
+    await expect.poll(poseState, { intervals: [50] }).toEqual({ ...portrait, scattering: true });
   });
 
   test('a horizontal drag stays on the portrait and a vertical swipe advances once', async ({ page }, info) => {

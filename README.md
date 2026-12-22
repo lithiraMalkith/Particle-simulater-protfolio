@@ -21,9 +21,9 @@ Horizontal drags rotate the portrait. Scrollable panels keep the gesture if ther
 
 ## Particle rendering
 
-The app prepares the portrait and three logo shapes in a Web Worker and transfers the finished buffers to the renderer. Navigation is available while the worker runs. Browsers without worker canvas support generate the same shapes on the main thread. WebGL uses 36,000 particles, with a 6,900-point Canvas path when WebGL is unavailable at startup.
+The app prepares the portrait and three logo shapes in a Web Worker and transfers the finished buffers to the renderer. Navigation is available while the worker runs. Browsers without worker canvas support generate the same shapes on the main thread. WebGL uses 20,000 slightly wider points on devices with a coarse primary pointer and 36,000 on desktop. A single set of buffers handles rotation and both directions of the transition. If WebGL is unavailable at startup, Canvas draws 6,900 points.
 
-On touch screens the particle canvas starts at up to twice the CSS resolution. Two consecutive slow seconds lower the resolution by half a step. Six smooth seconds allow it to rise again. Text, particle count and transition timing stay unchanged. The performance mark `particles-ready` records when geometry and renderer setup finish.
+On touch screens the particle canvas starts at up to twice the CSS resolution. Two consecutive slow seconds lower the resolution by half a step. During a portrait or logo swipe, three consecutive frame gaps over 50 ms and up to 500 ms trigger the same reduction sooner. Six smooth seconds allow the resolution to rise again. Particle count and transition timing stay unchanged. The performance mark `particles-ready` records when geometry and renderer setup finish.
 
 The two light effects share one pre-rendered image. The footer image loads as visitors approach Work or jump to a later stage. After editing `src/engine/art.ts`, run `npm run render-art` with the same browser setup used for the tests. Commit the resulting `public/sunlight.webp` and `public/knot.webp` files. Normal production builds use the committed files.
 
@@ -32,6 +32,8 @@ The two light effects share one pre-rendered image. The footer image loads as vi
 Import the repository and select the Vite preset. Use the repository root, build command `npm run build`, and output directory `dist`. The portfolio requires no API keys.
 
 ## Test on a phone
+
+Append `?perf=1` to the site URL to see the v4 timing overlay. Swipe from Portrait to React, then back. Compare each result with a swipe from React to Tailwind CSS. The overlay shows the renderer, final canvas scale, longest interval between GSAP updates and number of intervals over 50 ms. These timings measure animation callbacks. The GPU can still drop displayed frames. The measurements stay in the browser.
 
 For a repeatable comparison, open the same deployed URL on each phone. To try local changes before deploying, connect the computer and phones to the same trusted Wi-Fi network. Run the following from the repository root.
 

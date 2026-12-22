@@ -15,10 +15,9 @@
   uniform float scatterAmount;
   uniform vec3 logoLight;
   uniform vec2 portraitLight;
-  uniform vec3 portraitMotion;
+  uniform vec4 portraitMotion; // cos(yaw), sin(yaw), phase, pitch
   uniform float reveal;
-  uniform bool useCapturedPose;
-  out vec3 sourcePose;
+  uniform float radiusScale;
   out float glow;
   out float cyan;
   out float opacity;
@@ -30,12 +29,12 @@
     float grain = portraitStyle.y;
     float freedom = portraitStyle.z;
     float head = portraitStyle.w;
-    float yaw = portraitMotion.x;
-    float pitch = portraitMotion.y * head;
+    vec2 yaw = portraitMotion.xy;
+    float pitch = portraitMotion.w * head;
     float phase = portraitMotion.z;
     vec3 p = portrait - vec3(0.0, -42.0, 0.0);
-    p.xz = mat2(cos(yaw), -sin(yaw), sin(yaw), cos(yaw)) * p.xz;
-    float facing = p.z + surface.y * sin(yaw);
+    p.xz = mat2(yaw.x, -yaw.y, yaw.y, yaw.x) * p.xz;
+    float facing = p.z + surface.y * yaw.y;
     float visibility = smoothstep(-12.0, 12.0, facing);
     float rim = 1.0 + 1.25 * exp(-abs(facing) / 17.0);
     p.yz = mat2(cos(pitch), sin(pitch), -sin(pitch), cos(pitch)) * p.yz;
@@ -66,7 +65,6 @@
   }
 
   vec3 pose(int index) {
-    if (useCapturedPose) return portrait;
     if (index == 0) return litPortrait();
     vec3 slot = logoSlots[index - 1];
     vec3 samplePoint = index == 1 ? react : (index == 2 ? tailwind : wireframe);
@@ -74,12 +72,12 @@
   }
 
   void main() {
-    vec3 point = pose(stage);
-    sourcePose = point;
     float seed = portraitStyle.x;
     float grain = portraitStyle.y;
     float flight = smoothstep(.24 * seed, 1.0, scatterAmount);
     if (gl_VertexID % 4 == 0) flight = 1.0;
+    // Permanent background particles never need portrait projection or lighting.
+    vec3 point = flight == 1.0 ? vec3(0.0) : pose(stage);
     float depth = fieldPoint.z;
     if (flight > 0.0) {
       vec2 drift = vec2(sin(portraitMotion.z + seed * 17.0), cos(portraitMotion.z + grain * 21.0));
@@ -116,8 +114,8 @@
     cyan = mix(.98, .02, smoothstep(.54, .91, grain));
     if (surface.x > 1.0) cyan *= 1.0 - .65 * portraitWeight;
     cyan *= 1.0 - .73 * shine;
-    pointRadius = dotRadius;
-    stampSize = pointRadius * (2.0 + 4.0 * glow) + 1.2;
+    pointRadius = dotRadius * radiusScale;
+    stampSize = dotRadius * (2.0 + 4.0 * glow) + 1.2;
     opacity = point.z;
     vec2 clip = vec2(point.x, -point.y) * (2.0 * scale / viewport) + vec2(0.0, .12);
     gl_Position = vec4(opacity > .002 ? clip : vec2(4.0), 0.0, 1.0);

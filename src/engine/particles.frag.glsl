@@ -14,7 +14,8 @@
     float distancePx = length(coordinate) * stampSize;
     float sharpEdge = 1.0 - smoothstep(max(0.0, pointRadius - .42), pointRadius + .42, distancePx);
     float coverage = min(1.0, pointRadius * 2.2);
-    float halo = .18 * glow * exp(-.54 * pow(distancePx / max(.45, pointRadius), 2.0));
+    float relative = distancePx / max(.45, pointRadius);
+    float halo = .18 * glow * exp(-.54 * relative * relative);
     vec4 dotColor = vec4(mix(whiteColor, accentColor, cyan), min(1.0, sharpEdge * coverage + halo) * opacity);
     color = dotColor;
   }

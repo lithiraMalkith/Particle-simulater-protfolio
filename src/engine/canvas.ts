@@ -53,7 +53,9 @@ export function createCanvasRenderer(ctx: CanvasRenderingContext2D, scene: Scene
     ctx.clearRect(0, 0, width, height);
     ctx.translate(width / 2, centerY);
     ctx.scale(zoom, zoom);
-    const stride = count > 10000 ? 7 : 1;
+    // After context loss, sample the existing mesh near the Canvas budget.
+    // Odd strides retain the mix of foreground and every-fourth dust point.
+    const stride = count > 30000 ? 7 : count > 10000 ? 3 : 1;
     for (let number = 0; number < count; number += stride) {
       const seed = portraitStyle[4 * number], grain = portraitStyle[4 * number + 1];
       const k = number * 3;

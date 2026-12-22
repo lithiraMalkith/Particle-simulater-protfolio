@@ -5,6 +5,7 @@ export class ParticleResolution {
   private frames = 0;
   private slow = 0;
   private fast = 0;
+  private stalls = 0;
   ratio = 1;
 
   configure(width: number, height: number, dpr: number, touch: boolean) {
@@ -15,12 +16,20 @@ export class ParticleResolution {
   }
 
   resetWindow() {
-    this.elapsed = this.frames = this.slow = this.fast = 0;
+    this.elapsed = this.frames = this.slow = this.fast = this.stalls = 0;
   }
 
   // Two consecutive slow seconds trigger a step down. Require a longer
   // recovery before increasing pixel cost. Ignore startup and tab-switch gaps.
-  sample(ms: number) {
+  sample(ms: number, swiping = false) {
+    // A swipe lasts only 2.36 s. Repeated 200–370 ms gaps would otherwise
+    // outlast the transition or be discarded by the idle sampling window.
+    this.stalls = swiping && ms > 50 && ms <= 500 ? this.stalls + 1 : 0;
+    if (this.stalls >= 3 && this.ratio > 1) {
+      this.ratio = Math.max(1, this.ratio - .5);
+      this.resetWindow();
+      return true;
+    }
     if (this.cap <= 1 || ms <= 0 || ms > 250) return false;
     this.elapsed += ms;
     this.frames++;

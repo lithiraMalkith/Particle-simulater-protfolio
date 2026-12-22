@@ -30,9 +30,16 @@ let guided = false;
 const theme = getComputedStyle(root);
 const spark = theme.getPropertyValue('--spark').trim();
 const shard = theme.getPropertyValue('--shard').trim();
-const geometryReady = loadGeometry(gl ? 36000 : 6900);
-const resolution = new ParticleResolution();
 const touch = window.matchMedia('(pointer: coarse)');
+// Keep one set of buffers from the first portrait through every logo.
+const geometryReady = loadGeometry(gl ? (touch.matches ? 20000 : 36000) : 6900);
+const resolution = new ParticleResolution();
+const perf = new URLSearchParams(location.search).get('perf') === '1' ? document.createElement('div') : null;
+if (perf) {
+  perf.className = 'pf-perf';
+  perf.textContent = 'v4 · Swipe to measure a transition';
+  root.append(perf);
+}
 const portraitEnd = .015;
 const introSpan = .55;
 const lightRise = .54;
@@ -107,7 +114,7 @@ function morphAt(progress: number) {
   if (progress < .1) {
     const hold = swipeFrom === 0 ? 0 : portraitEnd;
     const scatter = clamp((progress - hold) / (.1 - hold));
-    return { index: 0, scatter, cachePortrait: swipeFrom === 0 && scatter > 0 };
+    return { index: 0, scatter, cachePortrait: !pointRenderer && swipeFrom === 0 && scatter > 0 };
   }
   const index = Math.max(1, Math.min(techSummaries.length, Math.round(progress * logoSteps)));
   const center = index / logoSteps;
@@ -176,7 +183,7 @@ function queueIdleMotion() {
   // Keep one clock through the morphs, including when scrolling backwards.
   let previous = performance.now();
   const advance = (now: number) => {
-    if (resolution.sample(now - previous)) resizeSurface();
+    if (resolution.sample(now - previous, swipeFrom !== null)) resizeSurface();
     const seconds = clamp((now - previous) / 1000);
     previous = now;
     const elapsed = Math.min(75, seconds * 1000);
@@ -289,10 +296,11 @@ root.querySelectorAll<HTMLElement>('.pf-glass').forEach(surface => {
 });
 window.addEventListener('blur', clearShine);
 
+let activeChapter: number | undefined;
 function positionTechnology(progress: number) {
   const active = Math.floor((progress - .14) * logoSteps);
   chapters.forEach(({ title, text, article }, i) => {
-    article.setAttribute('aria-hidden', String(i !== active));
+    if (active !== activeChapter) article.setAttribute('aria-hidden', String(i !== active));
     if (i !== active) return;
     const local = progress - (.14 + i / logoSteps);
     const heading = smooth(clamp(local / .06));
@@ -303,6 +311,7 @@ function positionTechnology(progress: number) {
     text.style.opacity = String(reveal * (1 - exit));
     text.style.transform = 'translateY(' + (44 * (1 - reveal) - 20 * exit) + 'px)';
   });
+  activeChapter = active;
 }
 
 function positionArtwork(progress: number) {
@@ -340,15 +349,37 @@ function setStage(index: number) {
   if ((!guided || index >= 3) && !knot.hasAttribute('src')) knot.src = knot.dataset.src!;
 }
 
+// Measure GSAP callback gaps locally. Write to the overlay only after the
+// transition, so the measurement doesn't add per-frame layout or paint work.
+function measureTransition(output: HTMLElement, from: number, to: number) {
+  let last = performance.now(), longest = 0, stalls = 0;
+  return {
+    sample() {
+      const now = performance.now();
+      const gap = now - last;
+      last = now;
+      longest = Math.max(longest, gap);
+      if (gap > 50) stalls++;
+    },
+    report() {
+      const renderer = pointRenderer ? 'WebGL' : drawCanvas ? 'Canvas' : 'Loading';
+      output.textContent = `v4 · ${names[from]} → ${names[to]} · ${renderer} ${size.ratio.toFixed(1)}×\n`
+        + `Max gap ${Math.round(longest)} ms · ${stalls} over 50 ms`;
+    },
+  };
+}
+
 // One gesture drives a complete GSAP transition. Only explicit navigation can interrupt it.
 function goTo(index: number, options: { focusTarget?: HTMLElement; fromSwipe?: boolean } = {}) {
   if (!guided || !Number.isInteger(index) || index < 0 || index >= stops.length) return;
   const distance = Math.abs(stageIndex - index);
   if (transition) transition.progress(1);
   swipe = null;
+  const measure = perf && distance === 1 ? measureTransition(perf, stageIndex, index) : null;
   swipeFrom = options.fromSwipe && stageIndex < logoSteps ? stageIndex : null;
   setStage(index);
   const finish = () => {
+    measure?.report();
     transition = null;
     swipeFrom = null;
     options.focusTarget?.focus({ preventScroll: true });
@@ -361,7 +392,11 @@ function goTo(index: number, options: { focusTarget?: HTMLElement; fromSwipe?: b
     transition = gsap.to(cursor, {
       progress: stops[index], duration: index === 6 ? 1.7 : index >= 4 ? 2.96 : 2.36,
       ease: swipeFrom === null ? 'sine.inOut' : 'none',
-      onUpdate: () => renderAt(cursor.progress), onComplete: finish,
+      onUpdate: () => {
+        renderAt(cursor.progress);
+        measure?.sample();
+      },
+      onComplete: finish,
     });
   } else {
     // A direct link skips intervening logos and crossfades at the requested stop.
