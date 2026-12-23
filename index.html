@@ -58,16 +58,25 @@
         <p class="pf-eyebrow">AI lab</p>
         <h2 id="pf-ai-title">Ask my AI<span class="pf-punctuation">.</span></h2>
         <div class="pf-assistant">
-          <p class="pf-description">Ask about my projects or tools. This demo matches your question to prepared answers in your browser.</p>
+          <p class="pf-description">Explore my projects, tools and approach to frontend development.</p>
+          <div class="pf-conversation" hidden>
+            <p class="pf-question"></p>
+            <div class="pf-answer" role="status"></div>
+            <div class="pf-answer-tools">
+              <span></span>
+              <button type="button" class="pf-clear">Clear chat</button>
+            </div>
+          </div>
           <form class="pf-composer pf-glass">
-            <input aria-label="Ask the portfolio assistant" placeholder="Ask about my work…" autocomplete="off" maxlength="400" required>
+            <input aria-label="Ask the portfolio assistant" placeholder="Ask about my work…" enterkeyhint="send" autocomplete="off" maxlength="400" required>
             <button type="submit" aria-label="Ask" disabled>↑</button>
           </form>
-          <div class="pf-suggestions">
-            <button type="button">How does the MacBook rotate?</button>
+          <div class="pf-suggestions" role="group" aria-label="Suggested questions">
+            <button type="button">How does SignSpeak work?</button>
             <button type="button">What’s your stack?</button>
+            <button type="button">How can I get in touch?</button>
           </div>
-          <div class="pf-answer" role="status"></div>
+          <p class="pf-disclosure">This tab remembers up to four questions. Live AI receives your question, the topic and up to one earlier question. Leave out personal details.</p>
           <div class="pf-quiz-list">
             <span>Sample quizzes</span>
             <button type="button">React →</button>

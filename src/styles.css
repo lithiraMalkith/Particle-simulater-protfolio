@@ -230,10 +230,25 @@ html:has(#portfolio-preview.is-guided) { overscroll-behavior-y: none; }
 #portfolio-preview .pf-lab .pf-quiz-list { margin-top: 2dvh; gap: 2px 12px; }
 #portfolio-preview .pf-quiz-list span, #portfolio-preview .pf-quiz-count { color: var(--secondary); font-size: 14px; }
 #portfolio-preview .pf-lab .pf-quiz-list button, #portfolio-preview .pf-source { color: var(--accent); }
-#portfolio-preview .pf-answer:not(:empty), #portfolio-preview .pf-feedback:not(:empty) {
+#portfolio-preview .pf-feedback:not(:empty) {
   font-size: 16px; line-height: 1.5; margin: 18px auto 0; text-wrap: balance;
 }
-#portfolio-preview .pf-answer a { display: inline-block; margin-inline: 6px; }
+#portfolio-preview .pf-conversation {
+  margin: 24px auto 0; text-align: left; overflow-wrap: anywhere; line-height: 1.5;
+}
+#portfolio-preview .pf-question { color: var(--accent); font-size: 15px; }
+#portfolio-preview .pf-answer { margin: 8px 0; white-space: pre-wrap; }
+#portfolio-preview .pf-answer a { display: inline-block; margin: 8px 16px 0 0; }
+#portfolio-preview .pf-answer-tools {
+  display: flex; align-items: center; justify-content: space-between; color: var(--secondary); font-size: 13px;
+}
+#portfolio-preview .pf-lab .pf-clear { padding: 0 4px; color: var(--accent); }
+#portfolio-preview .pf-lab .pf-disclosure { color: var(--secondary); font-size: 12px; margin-top: 12px; }
+#portfolio-preview .pf-lab .pf-conversation:not([hidden]) + .pf-composer { margin-top: 4px; }
+#portfolio-preview .pf-assistant:has(.pf-conversation:not([hidden])) .pf-description { display: none; }
+#portfolio-preview .pf-conversation:not([hidden]) ~ .pf-suggestions button {
+  background: transparent; color: var(--accent); padding: 4px 8px;
+}
 #portfolio-preview .pf-quiz h3 { margin: 14px auto 22px; font: 600 clamp(22px, 3vw, 32px)/1.15 var(--font-display); text-wrap: balance; outline: none; }
 #portfolio-preview .pf-lab .pf-choices .is-right { background: var(--accent); color: #00111b; }
 #portfolio-preview .pf-lab .pf-choices .is-wrong { text-decoration: line-through; }
@@ -365,7 +380,6 @@ html:has(#portfolio-preview.is-guided) { overscroll-behavior-y: none; }
   #portfolio-preview .pf-page :is(.pf-description,.pf-answer,.pf-feedback) { font-size: 14px; line-height: 1.4; }
   #portfolio-preview .pf-page .pf-actions { margin-top: 12px; }
   #portfolio-preview .pf-lab .pf-composer { margin-block: 12px; }
-  #portfolio-preview .pf-lab .pf-assistant:has(.pf-answer:not(:empty)) :is(.pf-description,.pf-suggestions) { display: none; }
   #portfolio-preview .pf-lab :is(.pf-suggestions,.pf-choices) button { padding: 6px 12px; }
   #portfolio-preview .pf-lab .pf-quiz-list { margin-top: 8px; }
   #portfolio-preview .pf-quiz h3 { margin-block: 10px; }

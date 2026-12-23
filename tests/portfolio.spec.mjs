@@ -53,8 +53,10 @@ test('project picker, local assistant, both quizzes and about on a narrow screen
   await expect(page.locator('video')).toBeHidden();
   await page.locator('.pf-nav a[href="#pf-ai"]').click();
   await expect(page.locator('.pf-lab')).toBeFocused();
+  await page.route('**/api/chat', route => route.fulfill({ status: 503 }));
   await page.locator('.pf-suggestions button').first().click();
-  await expect(page.locator('.pf-answer')).toContainText('React Three Fiber');
+  await expect(page.locator('.pf-answer')).toContainText('3D signing avatar');
+  await expect(page.locator('.pf-answer-tools')).toContainText('Saved answer');
   await page.locator('.pf-composer input').fill('New Step');
   await page.locator('.pf-composer input').press('Enter');
   await expect(page.locator('.pf-answer a').first()).toHaveAttribute('href', 'https://new-step-sigma.vercel.app/');

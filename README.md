@@ -1,6 +1,6 @@
 # Lithira’s particle portfolio
 
-An interactive frontend portfolio built with Vite, TypeScript, WebGL 2 and GSAP. Drag the portrait horizontally to turn it. Swipe vertically, scroll, or use the arrow keys to move through the seven stages. The AI Lab demo uses local answers and quizzes.
+An interactive frontend portfolio built with Vite, TypeScript, WebGL 2 and GSAP. Drag the portrait horizontally to turn it. Swipe vertically, scroll, or use the arrow keys to move through the seven stages. AI Lab supports streaming answers, saved portfolio answers and two local quizzes.
 
 ## Run locally
 
@@ -29,7 +29,31 @@ The two light effects share one pre-rendered image. The footer image loads as vi
 
 ## Deploy on Vercel
 
-Import the repository and select the Vite preset. Use the repository root, build command `npm run build`, and output directory `dist`. The portfolio requires no API keys.
+Import the repository and select the Vite preset. Use the repository root, build command `npm run build`, and output directory `dist`. Deploy the repository so Vercel also builds the function in `api/chat.ts`. A static copy of `dist` alone uses saved answers.
+
+## Enable live AI Lab replies
+
+1. In Vercel AI Gateway, create a dedicated API key and [set a spending budget](https://vercel.com/docs/ai-gateway/observability-and-spend/budgets) for that key. Choose the amount and reset interval for your account. The request that crosses a budget can still complete.
+2. In the portfolio project's **Settings → Environment Variables**, add `AI_GATEWAY_API_KEY` for the environments you want to enable. Redeploy after changing it. Keep the value out of Git, browser code and variables prefixed with `VITE_`.
+3. For local development, copy `.env.example` to `.env.local`, set the key there and restart Vite. Both `npm run dev` and `npm run preview` serve the chat route.
+4. Ask about SignSpeak, then ask a follow-up. A completed live reply shows **Portfolio Assistant**. A missing key, failed stream, network outage or exhausted limit switches to **Saved answer**. Quizzes run entirely in the browser.
+
+The browser answers recognized contact questions directly with the LinkedIn and GitHub profiles in the footer. These requests use no model credits and stay out of conversation history.
+
+For other questions, `src/conversation.ts` uses up to four completed questions in tab memory to identify the relevant project. The browser sends the current question, at most one earlier question and the project title when relevant to `/api/chat`. The server selects portfolio facts and calls [GPT-4.1 mini through Vercel AI Gateway](https://vercel.com/ai-gateway/models/openai/gpt-4.1-mini). It includes earlier wording only for follow-ups such as “Can you elaborate?”. Clear chat and page reloads erase the history. Only links from the project catalog and social profiles are clickable.
+
+Requests allow 400 characters per question, 200 output tokens and 15 seconds for the provider. Each running server instance allows six requests per visitor IP and 30 total per minute. These counters reset on restart. Use the Gateway budget for account-wide cost control across instances. Run `npm test` for simulated streaming, limits, offline handling, quiz and navigation tests without using model credits.
+
+When the Gateway supplies usage data, the server logs input and output token counts under `Portfolio chat tokens`. These entries omit messages, keys and visitor identifiers. Check the dedicated Gateway key’s spend dashboard for actual charges.
+
+## Update the assistant’s knowledge
+
+The live and saved answers use the same keyword search in `src/knowledge.ts`. The browser includes the public notes for offline use. The server reads its own copy and selects up to three sections for a single project. GitHub changes need a manual review and redeploy. No embeddings, external database or model training are required.
+
+1. Edit [profile notes](knowledge/profile.md) or a [project file](knowledge/projects/). Match its first heading to the exact project title in `src/data.ts`. Keep the existing profile heading prefixes in sync with `profileTopics`.
+2. Use descriptive second-level headings and a short factual paragraph per topic. Write each paragraph as a standalone saved answer. Treat the entire file as public.
+3. Add a reviewed revision and supporting file paths under `## Sources`. This section stays out of answers. Distinguish code behavior from verified deployment results and individual contributions. See [SignSpeak](knowledge/projects/signspeak.md) for an example.
+4. Update project suggestions in `src/conversation.ts` and add representative questions to `tests/knowledge.spec.mjs`. Restart Vite after editing notes so the local server reloads them. Run `npm test` before deploying.
 
 ## Test on a phone
 

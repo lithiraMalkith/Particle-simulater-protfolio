@@ -8,7 +8,7 @@ Choose [Astro](https://docs.astro.build/en/concepts/islands/) if individual case
 
 ## Run locally
 
-Run `npm ci` to install the locked dependencies and `npm run dev` to open a development server. The production entry point is `index.html`. Edit the project catalog in `src/data.ts`. The assistant in `src/lab.ts` currently matches local examples and makes no model requests.
+Run `npm ci` to install the locked dependencies and `npm run dev` to open a development server. The production entry point is `index.html`. Edit the project catalog in `src/data.ts`. The assistant in `src/chat.ts` requests a reply only when a visitor asks a question. See the [AI Lab setup](README.md#enable-live-ai-lab-replies).
 
 - `npm run build` checks TypeScript and writes the static site to `dist/`.
 - `npm test` builds the site and runs Playwright against a local preview. The browser checks use installed Chrome on Windows and Playwright Chromium elsewhere.
@@ -73,8 +73,11 @@ The automated checks use desktop Chrome with a phone viewport. They cover the la
 ### 6. Build AI Lab
 
 - [x] Keep both scored quizzes and local answers available without a network connection once the site has loaded.
-- [ ] Add a server-side chat endpoint with a verified portfolio knowledge base, streaming, request limits, a spending cap, and an offline fallback. Keep credentials on the server.
-- [ ] Test questions about projects, skills, and contact details. Have the assistant acknowledge missing facts. Allow only known stage and project IDs for optional navigation actions.
+- [x] Connect a streaming server endpoint to the project catalog with input limits, per-instance request throttling, timeouts and saved answers.
+- [x] Test project, skills and contact questions, missing details, and link selection using simulated replies and offline mode.
+- [x] Review all nine showcased repositories, link the evidence in the [project notes](knowledge/projects/) and use the same retrieval logic for live and offline follow-ups.
+- [x] Handle contact requests locally, offer project-specific follow-ups and check 100 recruiter questions against the notes and saved answers.
+- [ ] Configure a dedicated budgeted Gateway key and verify live answers, follow-ups and missing facts on Vercel.
 
 **Done when** quizzes, navigation, and local answers still work during an API outage. No model request runs on the initial page load.
 

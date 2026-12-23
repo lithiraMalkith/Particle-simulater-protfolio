@@ -12,10 +12,13 @@
     "compare": "npm run build && node scripts/compare.mjs"
   },
   "dependencies": {
+    "eventsource-parser": "^3.1.1",
     "gsap": "3.13.0"
   },
   "devDependencies": {
+    "@hono/node-server": "^2.1.13",
     "@playwright/test": "^1.56.0",
+    "@types/node": "^24.19.5",
     "typescript": "^5.9.3",
     "vite": "^8.0.0"
   }
